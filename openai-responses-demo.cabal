@@ -1,0 +1,65 @@
+cabal-version: 1.12
+
+-- This file has been generated from package.yaml by hpack version 0.39.6.
+--
+-- see: https://github.com/sol/hpack
+
+name:           openai-responses-demo
+version:        0.1.0.0
+synopsis:       Command-line example with offline preview and live text generation
+homepage:       https://github.com/black-belt-badger/openai-responses-demo#readme
+bug-reports:    https://github.com/black-belt-badger/openai-responses-demo/issues
+license:        MIT
+license-file:   LICENSE
+build-type:     Simple
+
+source-repository head
+  type: git
+  location: https://github.com/black-belt-badger/openai-responses-demo
+
+library
+  exposed-modules:
+      OpenAI.Responses.Demo
+  other-modules:
+      Paths_openai_responses_demo
+  hs-source-dirs:
+      src
+  ghc-options: -Wall -Werror
+  build-depends:
+      aeson
+    , base >=4.20 && <5
+    , bytestring
+    , openai-responses-api
+    , openai-responses-client
+    , text
+  default-language: Haskell2010
+
+executable openai-responses-demo
+  main-is: Main.hs
+  other-modules:
+      Paths_openai_responses_demo
+  hs-source-dirs:
+      app
+  ghc-options: -Wall -Werror
+  build-depends:
+      base >=4.20 && <5
+    , openai-responses-demo
+  default-language: Haskell2010
+
+test-suite openai-responses-demo-spec
+  type: exitcode-stdio-1.0
+  main-is: Spec.hs
+  other-modules:
+      DemoSpec
+      Paths_openai_responses_demo
+  hs-source-dirs:
+      test
+  ghc-options: -Wall -Werror
+  build-tool-depends:
+      hspec-discover:hspec-discover
+  build-depends:
+      QuickCheck
+    , base >=4.20 && <5
+    , hspec
+    , openai-responses-demo
+  default-language: Haskell2010
