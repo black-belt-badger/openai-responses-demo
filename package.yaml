@@ -30,5 +30,12 @@ tests:
       - openai-responses-demo
       - hspec
       - QuickCheck
+      - openai-responses-client
+      - openai-responses-api
+      - http-client
+      - http-types
+      - wai
+      - warp
+      - aeson
     build-tools:
       - hspec-discover:hspec-discover

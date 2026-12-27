@@ -1,38 +1,69 @@
+{-# LANGUAGE OverloadedStrings #-}
 module OpenAI.Responses.Demo (Command(..), parseCommand, runDemo) where
 
-import Data.Aeson (encode)
+import Data.Aeson (eitherDecode, encode)
 import qualified Data.ByteString.Char8 as BS
 import qualified Data.ByteString.Lazy.Char8 as LBS
 import qualified Data.Text as T
 import qualified Data.Text.IO as T
-import Network.HTTP.Types.Status (status200)
 import OpenAI.Responses.API
 import OpenAI.Responses.Client
+import OpenAI.Responses.Stream
+import OpenAI.Responses.Workflow
 import System.Environment (lookupEnv)
 import System.Exit (die)
+import System.IO (hFlush, stderr, stdout)
 
-data Command = Preview String String | Live String String | Replay deriving (Eq, Show)
+data Command = Preview String String | Live String String | Stream String String
+             | Replay | ToolDemo | LiveTests String deriving (Eq, Show)
 
 parseCommand :: [String] -> Maybe Command
-parseCommand ["preview", modelName, prompt] = Just (Preview modelName prompt)
-parseCommand ["live", modelName, prompt] = Just (Live modelName prompt)
+parseCommand ["preview", m, p] = Just (Preview m p)
+parseCommand ["live", m, p] = Just (Live m p)
+parseCommand ["stream", m, p] = Just (Stream m p)
+parseCommand ["live-tests", m] = Just (LiveTests m)
 parseCommand ["replay"] = Just Replay
+parseCommand ["tool-demo"] = Just ToolDemo
 parseCommand _ = Nothing
 
 runDemo :: [String] -> IO ()
 runDemo args = case parseCommand args of
-  Nothing -> die "Usage: openai-responses-demo (preview|live) MODEL PROMPT | replay < response.json"
-  Just (Preview m p) -> LBS.putStrLn (encode (request m p))
-  Just Replay -> LBS.getContents >>= printResponse . decodeResponse status200
-  Just (Live m p) -> do
-    key <- lookupEnv "OPENAI_API_KEY"
-    case key of
-      Just token | not (null token) -> do
-        client <- newClient (BS.pack token)
-        createResponse client (request m p) >>= printResponse
-      _ -> die "Set OPENAI_API_KEY to run live mode."
+  Nothing -> die "Usage: (preview|live|stream) MODEL PROMPT | replay | tool-demo | live-tests MODEL"
+  Just (Preview m p) -> LBS.putStrLn (encode (TextRequest (T.pack m) (T.pack p)))
+  Just Replay -> LBS.getContents >>= either die (printResponse True) . eitherDecode
+  Just ToolDemo -> offlineToolDemo >>= either die (printResponse True)
+  Just (Live m p) -> withKey $ \client ->
+    createDetailed client (TextRequest (T.pack m) (T.pack p)) >>= either (die . show) (printResponse True)
+  Just (Stream m p) -> withKey $ \client -> do
+    result <- streamResponse client (TextRequest (T.pack m) (T.pack p)) emit
+    putStrLn ""
+    either (die . show) (printResponse False) result
+  Just (LiveTests m) -> do
+    optIn <- lookupEnv "OPENAI_RUN_LIVE"
+    if optIn == Just "1" then withKey $ \client ->
+      smoke client (T.pack m) >>= either die (const (putStrLn "Text, stream and tool round trip passed."))
+    else die "Set OPENAI_RUN_LIVE=1 to opt into four billable requests."
   where
-    request m p = TextRequest (T.pack m) (T.pack p)
+    emit (TextDelta t) = T.putStr t >> hFlush stdout
+    emit _ = pure ()
 
-printResponse :: Either ClientError TextResponse -> IO ()
-printResponse = either (die . show) (mapM_ T.putStrLn . textSegments)
+withKey :: (Client -> IO ()) -> IO ()
+withKey action = do
+  key <- lookupEnv "OPENAI_API_KEY"
+  case key of
+    Just token | not (null token) -> newClient (BS.pack token) >>= action
+    _ -> die "Set OPENAI_API_KEY for live requests."
+
+printResponse :: Bool -> Response -> IO ()
+printResponse printText r = do
+  mapM_ render (output r)
+  case outcome r of
+    Completed | any refused (output r) -> die "Response refused."
+              | otherwise -> pure ()
+    state -> die ("Response status: " ++ show state)
+  where
+    render (Answer t) | printText = T.putStrLn t
+    render (Refusal t) = T.hPutStrLn stderr ("Refusal: " <> t)
+    render _ = pure ()
+    refused (Refusal _) = True
+    refused _ = False

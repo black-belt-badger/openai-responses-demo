@@ -1,5 +1,3 @@
 # Current state
 
-Command-line example with offline preview and live text generation. The initial scope covers non-streaming text requests. The required suite uses offline examples and properties.
-
-The replay command decodes successful response bodies from standard input with the client library. CI exercises the CLI with the bundled synthetic example and malformed JSON.
+Preview, replay and tool-demo run offline. Live text, streaming and the bounded hosted smoke suite require explicit commands. Hspec runs all three smoke workflows against a local HTTP server. Refused and incomplete responses produce diagnostic output and a failing CLI exit status.
