@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          demo="$(stack path --local-install-root)/bin/openai-responses-demo"
+          demo="$(stack --system-ghc path --local-install-root)/bin/openai-responses-demo"
           "$demo" replay < examples/text-response.json > actual.txt
           printf '%s\n' 'Hello from the offline fixture.' 'Second text segment.' | diff -u - actual.txt
           if "$demo" replay <<< '{'; then exit 1; fi
