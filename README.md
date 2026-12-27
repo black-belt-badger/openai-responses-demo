@@ -11,3 +11,15 @@ Related packages: [api](https://github.com/black-belt-badger/openai-responses-ap
 ## Replay an offline response
 
 Run `stack run -- replay < examples/text-response.json` to print both text segments in order. The file is a synthetic example of a successful response body. Replay uses the client's JSON decoder and the same output formatting as live mode. It reads standard input and requires no API key.
+
+## Outcomes and streaming
+
+Replay `examples/refusal.json` or `examples/incomplete.json` to see the CLI report refusal text or an incomplete reason on stderr and exit unsuccessfully. Available partial text goes to stdout. For live incremental text, run `stack run -- stream MODEL PROMPT`. Text deltas remain provisional until a terminal event arrives.
+
+## Two-turn function call
+
+Run `stack run -- tool-demo` offline. The synthetic first response asks the local Haskell function to double 21. The demo parses the arguments, computes 42 and submits it with the original call ID and previous response ID. The fixture checks both IDs and the output before returning the final answer. The offline test suite also exercises the same workflow through the HTTP client on loopback.
+
+## Opt-in hosted smoke tests
+
+Set `OPENAI_API_KEY` in the environment. With a model supporting text, streaming and function calling, run `OPENAI_RUN_LIVE=1 stack run -- live-tests MODEL`. This makes up to four billable POST requests, with a 256-output-token cap per request. The first tool response is stored for the follow-up by ID. The suite checks nonempty text, agreement between streaming deltas and final text, and the final tool answer. Normal CI uses a loopback server and a dummy credential.
