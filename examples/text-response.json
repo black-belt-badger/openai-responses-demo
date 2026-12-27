@@ -1,0 +1,13 @@
+{
+  "id": "resp_offline_example",
+  "object": "response",
+  "status": "completed",
+  "output": [
+    {"type": "reasoning", "id": "rs_example", "summary": []},
+    {"type": "message", "id": "msg_example", "role": "assistant", "status": "completed",
+     "content": [
+       {"type": "output_text", "text": "Hello from the offline fixture.", "annotations": []},
+       {"type": "output_text", "text": "Second text segment.", "annotations": []}
+     ]}
+  ]
+}

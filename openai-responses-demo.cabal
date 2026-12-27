@@ -12,6 +12,8 @@ bug-reports:    https://github.com/black-belt-badger/openai-responses-demo/issue
 license:        MIT
 license-file:   LICENSE
 build-type:     Simple
+extra-source-files:
+    examples/text-response.json
 
 source-repository head
   type: git
@@ -29,6 +31,7 @@ library
       aeson
     , base >=4.20 && <5
     , bytestring
+    , http-types
     , openai-responses-api
     , openai-responses-client
     , text
