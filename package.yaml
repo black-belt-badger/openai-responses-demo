@@ -1,0 +1,31 @@
+name: openai-responses-demo
+version: 0.1.0.0
+license: MIT
+github: black-belt-badger/openai-responses-demo
+synopsis: Command-line example with offline preview and live text generation
+dependencies:
+  - base >= 4.20 && < 5
+ghc-options: -Wall -Werror
+library:
+  source-dirs: src
+  dependencies:
+    - openai-responses-api
+    - openai-responses-client
+    - aeson
+    - bytestring
+    - text
+executables:
+  openai-responses-demo:
+    main: Main.hs
+    source-dirs: app
+    dependencies: [openai-responses-demo]
+tests:
+  openai-responses-demo-spec:
+    main: Spec.hs
+    source-dirs: test
+    dependencies:
+      - openai-responses-demo
+      - hspec
+      - QuickCheck
+    build-tools:
+      - hspec-discover:hspec-discover
