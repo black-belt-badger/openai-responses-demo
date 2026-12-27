@@ -18,3 +18,11 @@ jobs:
           cabal-update: false
       - run: stack --system-ghc test
       - run: git diff --exit-code -- openai-responses-demo.cabal stack.yaml.lock
+      - name: Replay synthetic responses through the CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          demo="$(stack path --local-install-root)/bin/openai-responses-demo"
+          "$demo" replay < examples/text-response.json > actual.txt
+          printf '%s\n' 'Hello from the offline fixture.' 'Second text segment.' | diff -u - actual.txt
+          if "$demo" replay <<< '{'; then exit 1; fi
