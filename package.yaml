@@ -21,6 +21,7 @@ library:
     - wai
     - warp
     - async
+    - stm
     - crypton-connection
     - network
     - transformers
@@ -38,6 +39,9 @@ tests:
     dependencies:
       - openai-responses-demo
       - hspec
+      - network
+      - websockets
+      - bytestring
       - QuickCheck
       - openai-responses-client
       - openai-responses-api

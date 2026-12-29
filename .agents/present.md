@@ -4,3 +4,6 @@ Preview, replay, replay-stream, tool-demo, http-demo and websocket-demo examples
 
 A successful CLI exit requires flushing stdout successfully. Linux CI checks
 a writable file, a full device and a pipe whose reader has closed, using the installed CLI.
+
+Pending delivery for #18, the offline WebSocket demo observes peer failures
+during the conversation and preserves an established client error during peer teardown.
