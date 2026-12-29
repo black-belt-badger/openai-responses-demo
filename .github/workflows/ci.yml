@@ -53,6 +53,7 @@ jobs:
             exit 1
           fi
           test -s reason
+          python3 test/preclosed_pipe.py "$demo"
       - name: Run Responses WebSocket examples against loopback
         shell: bash
         run: |
