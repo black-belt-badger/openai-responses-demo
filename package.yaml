@@ -38,6 +38,9 @@ tests:
     dependencies:
       - openai-responses-demo
       - hspec
+      - network
+      - websockets
+      - bytestring
       - QuickCheck
       - openai-responses-client
       - openai-responses-api

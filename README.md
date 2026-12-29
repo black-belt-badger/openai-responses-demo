@@ -34,7 +34,7 @@ These commands exercise the stable client against a local HTTP peer and require 
 
 ## Responses WebSocket examples
 
-Both commands start a synthetic peer on an ephemeral loopback port and use the Responses client to connect to it. They run offline without an API key.
+Both commands start a synthetic peer on an ephemeral loopback port and use the Responses client to connect to it. They run offline without an API key. A peer exception during a pending conversation is reported immediately. If the conversation has already failed, its diagnostic takes precedence over a peer exception during teardown.
 
 - `stack run -- websocket-demo continuation` sends two turns on one connection. The peer returns an `opening_time` function call, then checks the previous response ID, call ID and local result `09:00` in the continuation. The CLI prints the final response ID, `resp_final`, and exits 0.
 - `stack run -- websocket-demo abrupt-close` prints `Partial answer` from a text delta. The peer drops the TCP connection before sending a terminal event or WebSocket close frame. The CLI reports `SocketInterrupted` on stderr and exits 1.

@@ -1,13 +1,14 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module OpenAI.Responses.SocketDemo (PeerScenario(..), runSocketDemo) where
+module OpenAI.Responses.SocketDemo (PeerScenario(..), runSocketDemo, runSocketDemoWithPeer) where
 
-import Control.Concurrent.Async (withAsync, wait)
-import Control.Exception (bracket)
+import Control.Concurrent.Async (wait, waitEither, withAsync)
+import Control.Exception (SomeException, bracket, handle, onException, throwIO)
 import Control.Monad (unless)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.Except (ExceptT(..), runExceptT, throwE, withExceptT)
 import Data.Aeson (Value(..), eitherDecode, eitherDecodeStrict', encode, object, (.=))
+import Data.IORef (atomicWriteIORef, newIORef, readIORef)
 import qualified Data.ByteString.Lazy as LBS
 import Data.Text (Text)
 import qualified Data.Text.Encoding as Encoding
@@ -23,18 +24,46 @@ import System.Timeout (timeout)
 data PeerScenario = Continuation | AbruptClose deriving (Eq, Show)
 
 runSocketDemo :: PeerScenario -> IO (Either String ())
-runSocketDemo scenario = do
+runSocketDemo scenario = runSocketDemoWithPeer (\listener -> serve listener scenario)
+
+-- | Run the standard conversation against a supplied loopback peer.
+-- The demo owns the listener; the peer owns any sockets it accepts.
+runSocketDemoWithPeer :: (TCP.Socket -> IO ()) -> IO (Either String ())
+runSocketDemoWithPeer servePeer = do
   result <- timeout 10000000 $
     bracket (WS.makeListenSocket "127.0.0.1" 0) TCP.close $ \listener -> do
       port <- TCP.socketPort listener
-      withAsync (serve listener scenario) $ \peer -> do
-        context <- Transport.initConnectionContext
-        let params = Transport.ConnectionParams "127.0.0.1" port Nothing Nothing
-        outcome <- bracket (Transport.connectTo context params) Transport.connectionClose $ \connection ->
-          withResponsesWebSocketOn connection "fixture-key" (runExceptT . conversation)
-        wait peer
-        pure (either (Left . show) id outcome)
+      clientFailed <- newIORef False
+      let peerFailure err = do
+            -- A peer fault during client teardown is secondary, even if the
+            -- peer worker exits before the client finishes releasing TCP.
+            unwinding <- readIORef clientFailed
+            unless unwinding (throwIO (err :: SomeException))
+      withAsync (handle peerFailure (servePeer listener)) $ \peer ->
+        withAsync (runClient port (atomicWriteIORef clientFailed True)) $ \client -> do
+          first <- waitEither peer client
+          case first of
+            Left () -> wait client
+            Right (Left err) -> pure (Left err)
+            Right (Right ()) -> Right <$> wait peer
   pure (maybe (Left "Loopback WebSocket timed out") id result)
+
+runClient :: TCP.PortNumber -> IO () -> IO (Either String ())
+runClient port markFailed = do
+  context <- Transport.initConnectionContext
+  let params = Transport.ConnectionParams "127.0.0.1" port Nothing Nothing
+      talk socket = do
+        outcome <- runExceptT (conversation socket) `onException` markFailed
+        -- The pinned client sends Close after the conversation returns.
+        case outcome of
+          Left _ -> markFailed
+          Right () -> pure ()
+        pure outcome
+  bracket (Transport.connectTo context params) Transport.connectionClose $ \connection -> do
+    outcome <- withResponsesWebSocketOn connection "fixture-key" talk
+    case outcome of
+      Left err -> markFailed >> pure (Left (show err))
+      Right value -> pure value
 
 conversation :: ResponsesSocket -> ExceptT String IO ()
 conversation socket = do
