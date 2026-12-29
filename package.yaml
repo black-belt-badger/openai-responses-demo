@@ -17,6 +17,11 @@ library:
     - aeson
     - bytestring
     - http-types
+    - async
+    - crypton-connection
+    - network
+    - transformers
+    - websockets
     - text
 executables:
   openai-responses-demo:

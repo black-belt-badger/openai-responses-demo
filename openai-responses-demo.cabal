@@ -25,6 +25,7 @@ source-repository head
 library
   exposed-modules:
       OpenAI.Responses.Demo
+      OpenAI.Responses.SocketDemo
       OpenAI.Responses.Workflow
   other-modules:
       Paths_openai_responses_demo
@@ -33,12 +34,17 @@ library
   ghc-options: -Wall -Werror
   build-depends:
       aeson
+    , async
     , base >=4.20 && <5
     , bytestring
+    , crypton-connection
     , http-types
+    , network
     , openai-responses-api
     , openai-responses-client
     , text
+    , transformers
+    , websockets
   default-language: Haskell2010
 
 executable openai-responses-demo

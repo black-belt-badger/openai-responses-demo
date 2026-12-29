@@ -39,3 +39,17 @@ jobs:
           printf 'Interrupted\n' | diff -u - reason
           if env -u OPENAI_RUN_LIVE -u OPENAI_API_KEY "$demo" live-tests fixture 2> reason; then exit 1; fi
           grep -F 'OPENAI_RUN_LIVE' reason
+      - name: Run Responses WebSocket examples against loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset OPENAI_API_KEY OPENAI_RUN_LIVE
+          demo="$(stack --system-ghc path --local-install-root)/bin/openai-responses-demo"
+          "$demo" websocket-demo continuation > actual.txt 2> reason
+          printf 'resp_final\n' | diff -u - actual.txt
+          test ! -s reason
+          status=0
+          "$demo" websocket-demo abrupt-close > actual.txt 2> reason || status=$?
+          test "$status" -eq 1
+          printf 'Partial answer\n' | diff -u - actual.txt
+          printf 'SocketInterrupted\n' | diff -u - reason

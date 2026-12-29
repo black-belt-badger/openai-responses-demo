@@ -22,6 +22,13 @@ Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interru
 
 Run `stack run -- tool-demo` offline. The synthetic first response asks the local Haskell function to double 21. The demo parses the arguments, computes 42 and submits it with the original call ID and previous response ID. The fixture checks both IDs and the output before returning the final answer. The offline test suite also exercises the same workflow through the HTTP client on loopback.
 
+## Responses WebSocket examples
+
+Both commands start a synthetic peer on an ephemeral loopback port and use the Responses client to connect to it. They run offline without an API key.
+
+- `stack run -- websocket-demo continuation` sends two turns on one connection. The peer returns an `opening_time` function call, then checks the previous response ID, call ID and local result `09:00` in the continuation. The CLI prints the final response ID, `resp_final`, and exits 0.
+- `stack run -- websocket-demo abrupt-close` prints `Partial answer` from a text delta. The peer drops the TCP connection before sending a terminal event or WebSocket close frame. The CLI reports `SocketInterrupted` on stderr and exits 1.
+
 ## Opt-in hosted smoke tests
 
 Set `OPENAI_API_KEY` in the environment. With a model supporting text, streaming and function calling, run `OPENAI_RUN_LIVE=1 stack run -- live-tests MODEL`. This makes up to four billable POST requests, with a 256-output-token cap per request. The first tool response is stored for the follow-up by ID. The suite checks nonempty text, agreement between streaming deltas and final text, and the final tool answer. Normal CI uses a loopback server and a dummy credential.
