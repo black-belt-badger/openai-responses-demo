@@ -16,6 +16,7 @@ extra-source-files:
     examples/incomplete.json
     examples/refusal.json
     examples/text-response.json
+    examples/interrupted.sse
 
 source-repository head
   type: git

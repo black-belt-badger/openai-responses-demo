@@ -16,6 +16,8 @@ Run `stack run -- replay < examples/text-response.json` to print both text segme
 
 Replay `examples/refusal.json` or `examples/incomplete.json` to see the CLI report refusal text or an incomplete reason on stderr and exit unsuccessfully. Available partial text goes to stdout. For live incremental text, run `stack run -- stream MODEL PROMPT`. Text deltas remain provisional until a terminal event arrives.
 
+Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interrupted SSE stream offline. The fixture delivers two text deltas and ends before a terminal event. The CLI writes `Partial answer` to stdout, reports `Interrupted` on stderr and exits 1.
+
 ## Two-turn function call
 
 Run `stack run -- tool-demo` offline. The synthetic first response asks the local Haskell function to double 21. The demo parses the arguments, computes 42 and submits it with the original call ID and previous response ID. The fixture checks both IDs and the output before returning the final answer. The offline test suite also exercises the same workflow through the HTTP client on loopback.

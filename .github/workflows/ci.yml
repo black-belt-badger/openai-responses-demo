@@ -32,5 +32,10 @@ jobs:
           if "$demo" replay < examples/incomplete.json > partial 2> reason; then exit 1; fi
           grep -Fx 'Partial answer' partial
           grep -F 'max_output_tokens' reason
+          status=0
+          "$demo" replay-stream < examples/interrupted.sse > partial 2> reason || status=$?
+          test "$status" -eq 1
+          printf 'Partial answer\n' | diff -u - partial
+          printf 'Interrupted\n' | diff -u - reason
           if env -u OPENAI_RUN_LIVE -u OPENAI_API_KEY "$demo" live-tests fixture 2> reason; then exit 1; fi
           grep -F 'OPENAI_RUN_LIVE' reason
