@@ -16,15 +16,15 @@ packages:
     commit: 4c0fe71854c672cb3567944d6927929a1f718123
     git: https://github.com/black-belt-badger/openai-responses-api.git
 - completed:
-    commit: 5734ec0550421d28a42ff376dc0252f164e7a541
+    commit: 6cb4036e2593c9d457ab5d3d5a4af025565ac28c
     git: https://github.com/black-belt-badger/openai-responses-client.git
     name: openai-responses-client
     pantry-tree:
-      sha256: f39deee92a5362dcebb4107d4f113f2dbd52b8407418ce7b397574f09f53db7a
+      sha256: efd25a202606e5ed13a992e03d2a698b846852e34a3326a9bf325cf600a3e65c
       size: 5460
     version: 0.1.0.0
   original:
-    commit: 5734ec0550421d28a42ff376dc0252f164e7a541
+    commit: 6cb4036e2593c9d457ab5d3d5a4af025565ac28c
     git: https://github.com/black-belt-badger/openai-responses-client.git
 snapshots:
 - completed:
