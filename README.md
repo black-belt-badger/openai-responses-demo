@@ -16,9 +16,28 @@ Run `stack run -- replay < examples/text-response.json` to print both text segme
 
 Replay `examples/refusal.json` or `examples/incomplete.json` to see the CLI report refusal text or an incomplete reason on stderr and exit unsuccessfully. Available partial text goes to stdout. For live incremental text, run `stack run -- stream MODEL PROMPT`. Text deltas remain provisional until a terminal event arrives.
 
+Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interrupted SSE stream offline. The fixture delivers two text deltas and ends before a terminal event. The CLI writes `Partial answer` to stdout, reports `Interrupted` on stderr and exits 1.
+
 ## Two-turn function call
 
 Run `stack run -- tool-demo` offline. The synthetic first response asks the local Haskell function to double 21. The demo parses the arguments, computes 42 and submits it with the original call ID and previous response ID. The fixture checks both IDs and the output before returning the final answer. The offline test suite also exercises the same workflow through the HTTP client on loopback.
+
+## Responses HTTP examples
+
+These commands exercise the stable client against a local HTTP peer and require no API key.
+
+| Command | What to expect |
+| --- | --- |
+| `stack run -- http-demo paginated-inputs` | Prints `msg_1`, `msg/2` and `msg_3` in order. The client follows the first page’s cursor and stops at the nonempty final page. |
+| `stack run -- http-demo compaction` | Compacts history for `resp_history` and prints the returned resource and compaction item IDs, `cmp_demo item_compacted`. |
+| `stack run -- http-demo lifecycle` | Creates a background response, retrieves it, cancels it, retrieves it again, and deletes it. A final retrieval verifies the expected 404 and prints its request ID, `req_demo`. |
+
+## Responses WebSocket examples
+
+Both commands start a synthetic peer on an ephemeral loopback port and use the Responses client to connect to it. They run offline without an API key.
+
+- `stack run -- websocket-demo continuation` sends two turns on one connection. The peer returns an `opening_time` function call, then checks the previous response ID, call ID and local result `09:00` in the continuation. The CLI prints the final response ID, `resp_final`, and exits 0.
+- `stack run -- websocket-demo abrupt-close` prints `Partial answer` from a text delta. The peer drops the TCP connection before sending a terminal event or WebSocket close frame. The CLI reports `SocketInterrupted` on stderr and exits 1.
 
 ## Opt-in hosted smoke tests
 
