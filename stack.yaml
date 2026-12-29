@@ -5,6 +5,6 @@ packages:
   - .
 extra-deps:
   - git: https://github.com/black-belt-badger/openai-responses-api.git
-    commit: e216f44b601b15addacc255d1f4272b255f1e5d0
+    commit: 1219d52d39a02a5f7f91969345c560e2e65cdbac
   - git: https://github.com/black-belt-badger/openai-responses-client.git
-    commit: b24157d6574125a5474374957d38cd7501c72c94
+    commit: fe2118fb85280438f707d2a3938b113f5cf7cd41
