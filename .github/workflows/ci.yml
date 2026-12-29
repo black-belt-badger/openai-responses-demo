@@ -39,6 +39,20 @@ jobs:
           printf 'Interrupted\n' | diff -u - reason
           if env -u OPENAI_RUN_LIVE -u OPENAI_API_KEY "$demo" live-tests fixture 2> reason; then exit 1; fi
           grep -F 'OPENAI_RUN_LIVE' reason
+      - name: Check CLI output delivery
+        shell: bash
+        run: |
+          set -euo pipefail
+          demo="$(stack --system-ghc path --local-install-root)/bin/openai-responses-demo"
+          "$demo" tool-demo > actual.txt 2> reason
+          printf '42\n' | diff -u - actual.txt
+          test ! -s reason
+          exec 3>/dev/full
+          if "$demo" tool-demo >&3 2> reason; then
+            echo "tool-demo reported success writing to /dev/full" >&2
+            exit 1
+          fi
+          test -s reason
       - name: Run Responses WebSocket examples against loopback
         shell: bash
         run: |
