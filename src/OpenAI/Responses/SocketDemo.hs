@@ -2,13 +2,13 @@
 
 module OpenAI.Responses.SocketDemo (PeerScenario(..), runSocketDemo, runSocketDemoWithPeer) where
 
-import Control.Concurrent.Async (wait, waitEither, withAsync)
+import Control.Concurrent.Async (waitSTM, withAsync)
+import Control.Concurrent.STM (atomically, newEmptyTMVarIO, throwSTM, tryPutTMVar, tryReadTMVar)
 import Control.Exception (SomeException, bracket, handle, onException, throwIO)
-import Control.Monad (unless)
+import Control.Monad (unless, void)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.Except (ExceptT(..), runExceptT, throwE, withExceptT)
 import Data.Aeson (Value(..), eitherDecode, eitherDecodeStrict', encode, object, (.=))
-import Data.IORef (atomicWriteIORef, newIORef, readIORef)
 import qualified Data.ByteString.Lazy as LBS
 import Data.Text (Text)
 import qualified Data.Text.Encoding as Encoding
@@ -24,28 +24,36 @@ import System.Timeout (timeout)
 data PeerScenario = Continuation | AbruptClose deriving (Eq, Show)
 
 runSocketDemo :: PeerScenario -> IO (Either String ())
-runSocketDemo scenario = runSocketDemoWithPeer (\listener -> serve listener scenario)
+runSocketDemo scenario = runSocketDemoWithPeer withAccepted (serve scenario)
+  where
+    withAccepted listener = bracket (fst <$> TCP.accept listener) TCP.close
 
--- | Run the standard conversation against a supplied loopback peer.
--- The demo owns the listener; the peer owns any sockets it accepts.
-runSocketDemoWithPeer :: (TCP.Socket -> IO ()) -> IO (Either String ())
-runSocketDemoWithPeer servePeer = do
+data FirstFailure = PeerFailed SomeException | ClientFailed
+
+-- | Run the standard conversation with a scoped loopback transport and peer.
+-- The transport provider owns the accepted socket for the duration of its callback.
+runSocketDemoWithPeer :: (TCP.Socket -> (TCP.Socket -> IO ()) -> IO ())
+                      -> (TCP.Socket -> IO ()) -> IO (Either String ())
+runSocketDemoWithPeer withTransport servePeer = do
   result <- timeout 10000000 $
     bracket (WS.makeListenSocket "127.0.0.1" 0) TCP.close $ \listener -> do
       port <- TCP.socketPort listener
-      clientFailed <- newIORef False
-      let peerFailure err = do
-            -- A peer fault during client teardown is secondary, even if the
-            -- peer worker exits before the client finishes releasing TCP.
-            unwinding <- readIORef clientFailed
-            unless unwinding (throwIO (err :: SomeException))
-      withAsync (handle peerFailure (servePeer listener)) $ \peer ->
-        withAsync (runClient port (atomicWriteIORef clientFailed True)) $ \client -> do
-          first <- waitEither peer client
-          case first of
-            Left () -> wait client
-            Right (Left err) -> pure (Left err)
-            Right (Right ()) -> Right <$> wait peer
+      firstFailure <- newEmptyTMVarIO
+      let record = atomically . void . tryPutTMVar firstFailure
+          peerFailed err = record (PeerFailed err) >> throwIO err
+          -- Record protocol failures inside the accepted socket's bracket,
+          -- before its close can cause an unrelated EOF in the client.
+          peerAction = handle peerFailed $
+            withTransport listener (handle peerFailed . servePeer)
+          markClientFailed = record ClientFailed
+          clientAction = runClient port markClientFailed `onException` markClientFailed
+      withAsync peerAction $ \peer ->
+        withAsync clientAction $ \client -> atomically $ do
+          failure <- tryReadTMVar firstFailure
+          case failure of
+            Just (PeerFailed err) -> throwSTM err
+            Just ClientFailed -> waitSTM client
+            Nothing -> waitSTM peer >> waitSTM client
   pure (maybe (Left "Loopback WebSocket timed out") id result)
 
 runClient :: TCP.PortNumber -> IO () -> IO (Either String ())
@@ -96,8 +104,8 @@ readTurn socket = do
         Nothing -> readTurn socket
     other -> throwE ("Unexpected Responses event: " ++ show other)
 
-serve :: TCP.Socket -> PeerScenario -> IO ()
-serve listener scenario = bracket (fst <$> TCP.accept listener) TCP.close $ \transport -> do
+serve :: PeerScenario -> TCP.Socket -> IO ()
+serve scenario transport = do
   pending <- WS.makePendingConnection transport WS.defaultConnectionOptions
   unless (WS.requestPath (WS.pendingRequest pending) == "/v1/responses") (fail "Unexpected WebSocket path")
   socket <- WS.acceptRequest pending

@@ -21,6 +21,7 @@ library:
     - wai
     - warp
     - async
+    - stm
     - crypton-connection
     - network
     - transformers
