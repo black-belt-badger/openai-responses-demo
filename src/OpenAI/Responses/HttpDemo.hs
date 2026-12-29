@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module OpenAI.Responses.HttpDemo (HttpScenario(..), runHttpDemo) where
+module OpenAI.Responses.HttpDemo (HttpScenario(..), runHttpDemo, withHttpDemoPeer) where
 
 import Control.Monad (unless, when)
 import Data.Aeson (FromJSON, Value(..), decode, encode, object, toJSON, (.=))
@@ -21,7 +21,18 @@ import OpenAI.Responses.Client
 data HttpScenario = PaginatedInputs | Compaction | Lifecycle deriving (Eq, Show)
 
 runHttpDemo :: HttpScenario -> IO ()
-runHttpDemo scenario = do
+runHttpDemo scenario = withHttpDemoPeer scenario $ \port -> do
+  let route req = pure req { HTTP.secure = False, HTTP.host = "127.0.0.1", HTTP.port = port }
+      settings = HTTP.managerSetProxy HTTP.noProxy HTTP.defaultManagerSettings
+  manager <- HTTP.newManager settings { HTTP.managerModifyRequest = route }
+  let client = newClientWithManager manager "fixture-key"
+  case scenario of
+    PaginatedInputs -> listInputs client
+    Compaction -> compact client
+    Lifecycle -> lifecycle client
+
+withHttpDemoPeer :: HttpScenario -> (Int -> IO a) -> IO a
+withHttpDemoPeer scenario usePeer = do
   remaining <- newIORef (script scenario)
   let peer req respond = do
         body <- Wai.strictRequestBody req
@@ -34,17 +45,10 @@ runHttpDemo scenario = do
             , maybe (LBS.null body) (\expected -> decode body == Just expected) payload ->
                 respond (Wai.responseLBS status [(hContentType, "application/json"), ("x-request-id", "req_demo")] (encode reply))
           _ -> respond (Wai.responseLBS status400 [] "Unexpected loopback request")
-  testWithApplication (pure peer) $ \port -> do
-    let route req = pure req { HTTP.secure = False, HTTP.host = "127.0.0.1", HTTP.port = port }
-        settings = HTTP.managerSetProxy HTTP.noProxy HTTP.defaultManagerSettings
-    manager <- HTTP.newManager settings { HTTP.managerModifyRequest = route }
-    let client = newClientWithManager manager "fixture-key"
-    case scenario of
-      PaginatedInputs -> listInputs client
-      Compaction -> compact client
-      Lifecycle -> lifecycle client
+  result <- testWithApplication (pure peer) usePeer
   pending <- readIORef remaining
   unless (null pending) (fail "The demo ended before all expected requests arrived")
+  pure result
 
 request :: FromJSON a => Client -> R.Request a event -> IO a
 request client op = executeResponseRequest client op >>= either (fail . show) pure
@@ -126,7 +130,8 @@ script Lifecycle =
   , Step methodDelete resource [] Nothing status200 (object ["object" .= String "response.deleted",
       "id" .= String "resp_job", "deleted" .= Bool True])
   , Step methodGet resource [] Nothing status404 (object ["error" .= object
-      ["code" .= String "response_not_found", "message" .= String "Response was deleted"]]) ]
+      ["code" .= String "response_not_found", "message" .= String "Response was deleted",
+       "param" .= Null, "type" .= String "invalid_request_error"]]) ]
   where resource = "/v1/responses/resp_job"
 
 snapshot :: Text -> Value

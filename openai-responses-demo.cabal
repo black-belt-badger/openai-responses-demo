@@ -68,6 +68,7 @@ test-suite openai-responses-demo-spec
   main-is: Spec.hs
   other-modules:
       DemoSpec
+      HttpDemoSpec
       WorkflowSpec
       Paths_openai_responses_demo
   hs-source-dirs:
