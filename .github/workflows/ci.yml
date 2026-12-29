@@ -53,3 +53,18 @@ jobs:
           test "$status" -eq 1
           printf 'Partial answer\n' | diff -u - actual.txt
           printf 'SocketInterrupted\n' | diff -u - reason
+      - name: Run Responses HTTP examples against loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset OPENAI_API_KEY OPENAI_RUN_LIVE
+          demo="$(stack --system-ghc path --local-install-root)/bin/openai-responses-demo"
+          "$demo" http-demo paginated-inputs > actual.txt 2> reason
+          printf '%s\n' msg_1 'msg/2' msg_3 | diff -u - actual.txt
+          test ! -s reason
+          "$demo" http-demo compaction > actual.txt 2> reason
+          printf 'cmp_demo item_compacted\n' | diff -u - actual.txt
+          test ! -s reason
+          "$demo" http-demo lifecycle > actual.txt 2> reason
+          printf 'resp_job %s\n' queued in_progress cancelled cancelled deleted '404 req_demo' | diff -u - actual.txt
+          test ! -s reason

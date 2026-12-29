@@ -17,6 +17,9 @@ library:
     - aeson
     - bytestring
     - http-types
+    - http-client
+    - wai
+    - warp
     - async
     - crypton-connection
     - network
