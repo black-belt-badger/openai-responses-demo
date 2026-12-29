@@ -1,5 +1,11 @@
 # Working agreement
 
+Marek is the sole human maintainer for OpenAI Responses. See
+[Human decisions and agent reviews](https://github.com/black-belt-badger/openai-responses-api/blob/e1b70bd45022362ae934dea6cb37670ea301ffbb/.agents/HARNESS.md#human-decisions-and-agent-reviews)
+for which decisions need his approval, how to record independent reviews
+and where to document delegation. For example, if Marek requests a draft
+PR, stop at the draft even when CI and both reviews pass.
+
 Read [present](present.md) before changing behavior. It holds the effective product,
 compatibility, tooling and release requirements, known limitations and accepted
 work awaiting delivery. Update it when any of those change.
