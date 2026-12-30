@@ -1,5 +1,6 @@
-"""Exercise the installed walkthroughs in an xterm-compatible pseudo-terminal."""
+"""Exercise the installed walkthroughs in a Linux xterm-compatible pseudo-terminal."""
 
+from contextlib import contextmanager
 import errno
 import json
 import os
@@ -22,23 +23,33 @@ def offline_env():
     return env
 
 
-def check(executable, cwd, scenario, label, detail, outcome, *, datadir=None):
+UP = b"\x1bOA"
+DOWN = b"\x1bOB"
+
+
+@contextmanager
+def walkthrough_session(executable, cwd, *args, datadir=None, size=(16, 24), quit_key=b"q"):
     env = offline_env()
     if datadir is not None:
         env["openai_responses_demo_datadir"] = str(datadir)
 
+    # Let the parent capture the initial terminal settings before Brick can change them.
+    ready, start = os.pipe()
     pid, terminal = pty.fork()
     if pid == 0:
         try:
-            termios.tcsetwinsize(0, (16, 24))
+            os.close(start)
+            os.read(ready, 1)
+            os.close(ready)
             os.chdir(cwd)
-            os.execve(executable, [executable, "walkthrough", scenario], env)
+            os.execve(executable, [executable, "walkthrough", *args], env)
         except OSError as error:
             print(error, file=sys.stderr, flush=True)
             os._exit(127)
 
     deadline = time.monotonic() + 10
     status = None
+    os.close(ready)
 
     def expect(*fragments):
         output = bytearray()
@@ -65,15 +76,16 @@ def check(executable, cwd, scenario, label, detail, outcome, *, datadir=None):
             raise AssertionError(f"Timed out waiting for {fragments!r}. Saw {output!r}")
 
     try:
-        expect(label, *detail)
-        os.write(terminal, b"\x1bOB")  # Down in xterm application cursor mode
-        expect(b"> Terminal outcome", *outcome)
-        termios.tcsetwinsize(terminal, (24, 80))
-        # This line wraps at the initial width. The redraw must preserve the selection.
-        expect(b"> Terminal outcome", *outcome, b"Up/Down: select. q or Esc: quit.")
-        os.write(terminal, b"\x1bOA")  # Up
-        expect(label, *detail)
-        os.write(terminal, b"q")
+        try:
+            initial_settings = termios.tcgetattr(terminal)
+            termios.tcsetwinsize(terminal, size)
+            os.write(start, b"1")
+        finally:
+            os.close(start)
+
+        yield terminal, expect
+        os.write(terminal, quit_key)
+        expect(b"\x1b[?1049l")  # Leave the xterm alternate screen.
 
         while time.monotonic() < deadline:
             exited, result = os.waitpid(pid, os.WNOHANG)
@@ -82,14 +94,109 @@ def check(executable, cwd, scenario, label, detail, outcome, *, datadir=None):
                 break
             time.sleep(0.01)
         if status is None:
-            raise AssertionError("Walkthrough did not exit after q")
+            raise AssertionError(f"Walkthrough did not exit after {quit_key!r}")
         if os.waitstatus_to_exitcode(status) != 0:
             raise AssertionError(f"Walkthrough exited with wait status {status}")
+        if termios.tcgetattr(terminal) != initial_settings:
+            raise AssertionError("Walkthrough did not restore terminal settings")
     finally:
         if status is None:
             os.kill(pid, signal.SIGKILL)
             os.waitpid(pid, 0)
         os.close(terminal)
+
+
+def check(executable, cwd, scenario, label, detail, outcome, *, datadir=None):
+    with walkthrough_session(executable, cwd, scenario, datadir=datadir) as (terminal, expect):
+        expect(label, *detail)
+        os.write(terminal, DOWN)
+        expect(b"> Terminal outcome", *outcome)
+        termios.tcsetwinsize(terminal, (24, 80))
+        # This line wraps at the initial width. The redraw must preserve the selection.
+        expect(b"> Terminal outcome", *outcome, b"Up/Down: select. q or Esc: quit.")
+        os.write(terminal, UP)
+        expect(label, *detail)
+
+
+def check_browser(executable, cwd):
+    with walkthrough_session(executable, cwd, size=(24, 80)) as (terminal, expect):
+        expect(b"> Complete", b"Refusal", b"Interrupted", b"Enter: open")
+        os.write(terminal, b"\r")
+        expect(b"> Answer text", b"Hello from the offline fixture.", b"Second text segment.")
+        os.write(terminal, DOWN)
+        expect(b"> Terminal outcome", b"Completed")
+        os.write(terminal, b"b")
+        expect(b"> Complete", b"Enter: open")
+
+        os.write(terminal, DOWN)
+        expect(b"> Refusal")
+        os.write(terminal, b"\r")
+        expect(b"> Refusal text", b"I cannot help with that.")
+        os.write(terminal, DOWN)
+        expect(b"> Terminal outcome", b"Response refused.", b"Wire status: completed")
+        termios.tcsetwinsize(terminal, (20, 72))
+        expect(b"> Terminal outcome", b"Wire status: completed", b"b: back")
+        os.write(terminal, b"b")
+        expect(b"> Refusal", b"Enter: open")
+        os.write(terminal, b"\r")
+        expect(b"> Refusal text", b"I cannot help with that.")
+        os.write(terminal, b"b")
+        expect(b"> Refusal", b"Enter: open")
+
+        os.write(terminal, DOWN)
+        expect(b"> Interrupted")
+        os.write(terminal, b"\r")
+        expect(b"> Partial text", b"Partial answer")
+        os.write(terminal, DOWN)
+        expect(b"> Terminal outcome", b"Interrupted")
+        os.write(terminal, UP)
+        expect(b"> Partial text", b"Partial answer")
+        os.write(terminal, b"b")
+        expect(b"> Interrupted", b"Enter: open")
+        termios.tcsetwinsize(terminal, (24, 80))
+        expect(b"> Interrupted", b"Enter: open")
+
+
+def check_browser_recovery(executable, cwd):
+    fixtures = Path(__file__).resolve().parents[1] / "examples"
+    datadir = Path(cwd) / "browser-data"
+    examples = datadir / "examples"
+    examples.mkdir(parents=True)
+    (examples / "refusal.json").write_bytes((fixtures / "refusal.json").read_bytes())
+
+    def recover(diagnostic):
+        with walkthrough_session(executable, cwd, datadir=datadir,
+                                  size=(24, 80), quit_key=b"\x1b") as (terminal, expect):
+            expect(b"> Complete", b"Enter: open")
+            os.write(terminal, b"\r")
+            expect(b"Cannot open Complete fixture", diagnostic, b"b: back")
+            os.write(terminal, b"b")
+            expect(b"> Complete", b"Enter: open")
+            os.write(terminal, DOWN)
+            expect(b"> Refusal")
+            os.write(terminal, b"\r")
+            expect(b"> Refusal text", b"I cannot help with that.")
+            os.write(terminal, DOWN)
+            expect(b"> Terminal outcome", b"Response refused.", b"Wire status: completed")
+
+    recover(b"Cannot read complete fixture:")
+    (examples / "text-response.json").write_text("{")
+    recover(b"Cannot decode complete fixture:")
+
+    # The stream decoder reports EOF without a terminal event even for non-SSE input.
+    (examples / "interrupted.sse").write_text("not a recorded stream\n")
+    with walkthrough_session(executable, cwd, datadir=datadir, size=(24, 80)) as (terminal, expect):
+        expect(b"> Complete", b"Enter: open")
+        os.write(terminal, DOWN + DOWN)
+        expect(b"> Interrupted")
+        os.write(terminal, b"\r")
+        expect(b"Cannot open Interrupted fixture", b"Expected partial text before the interruption.")
+        os.write(terminal, b"b")
+        expect(b"> Interrupted", b"Enter: open")
+        os.write(terminal, UP)
+        expect(b"> Refusal")
+        os.write(terminal, b"\r")
+        expect(b"> Refusal text", b"I cannot help with that.")
 
 
 def check_refusal_overrides(executable, cwd):
@@ -157,3 +264,5 @@ if __name__ == "__main__":
               (b"Hello from the offline", b"fixture.", b"Second text segment."), (b"Completed",))
         check_refusal_overrides(executable, cwd)
         check_complete_overrides(executable, cwd)
+        check_browser(executable, cwd)
+        check_browser_recovery(executable, cwd)

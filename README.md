@@ -20,13 +20,19 @@ Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interru
 
 ## Offline walkthroughs
 
-In a terminal, run `stack run -- walkthrough complete` to inspect the packaged successful response. The answer view shows both decoded text segments in order and the outcome view shows `Completed`.
+Run `openai-responses-demo walkthrough` in a terminal, or use `stack run -- walkthrough` from the checkout. Use Up and Down to select Complete, Refusal or Interrupted, then press Enter to open it. Each fixture opens on its decoded text. Use Down to inspect the terminal outcome and Up to return to the text.
 
-Run `stack run -- walkthrough interrupted` to inspect the packaged SSE fixture. The decoded text is `Partial answer`. The outcome is `Interrupted` because the stream ended before a terminal event.
+Press `b` to return to the list with the same fixture selected. This also works if a fixture fails to open. Resizing preserves your selection. Press `q` or Esc to quit from either screen.
 
-Run `stack run -- walkthrough refusal` to inspect the packaged JSON fixture. Its wire status is `completed`, and the decoded message contains a refusal. The outcome view reports the refusal, just as CLI replay does.
+You can also open a single fixture directly by appending its name to either launch command.
 
-Use Up and Down to switch between the text and the outcome. Resize the terminal as needed and press `q` or Esc to quit. The installed `openai-responses-demo walkthrough` commands look up their fixtures in the package data directory and can run from any working directory.
+| Name | What to inspect |
+| --- | --- |
+| `complete` | Both decoded answer segments in order and the `Completed` outcome. |
+| `refusal` | The decoded refusal and its wire status of `completed`. |
+| `interrupted` | The partial text `Partial answer` and the `Interrupted` outcome after the stream ends before a terminal event. |
+
+The direct commands use Up and Down to switch views and `q` or Esc to quit. The installed walkthrough commands read their fixtures from the package data directory and can run from any working directory.
 
 See the [Brick walkthrough learning note](docs/developer/brick-walkthrough.md) for the code behind the interaction.
 
