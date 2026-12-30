@@ -215,6 +215,14 @@ def check_browser_recovery(executable, cwd):
 
     # The stream decoder reports EOF without a terminal event even for non-SSE input.
     (examples / "interrupted.sse").write_text("not a recorded stream\n")
+    env = {**offline_env(), "openai_responses_demo_datadir": str(datadir)}
+    result = subprocess.run([executable, "walkthrough", "interrupted"], cwd=cwd,
+                            env=env, capture_output=True, timeout=10)
+    if (result.returncode, result.stdout, result.stderr) != (
+        1, b"", b"Expected partial text before the interruption.\n"
+    ):
+        raise AssertionError(f"Unexpected result for an interruption without text: {result!r}")
+
     with walkthrough_session(executable, cwd, datadir=datadir, size=(24, 80)) as (terminal, expect):
         expect(b"> Complete", b"Enter: open")
         os.write(terminal, DOWN + DOWN)

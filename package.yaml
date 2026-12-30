@@ -1,8 +1,22 @@
 name: openai-responses-demo
-version: 0.1.0.0
+version: 0.2.0.0
 license: MIT
 github: black-belt-badger/openai-responses-demo
+maintainer: https://github.com/black-belt-badger/openai-responses-demo/issues
+category: Web
+description: Offline terminal walkthroughs and command-line examples for the OpenAI Responses API, with opt-in live text and streaming.
+tested-with: GHC == 9.10.3
 extra-source-files:
+  - README.md
+  - CONTRIBUTING.md
+  - docs/developer/brick-walkthrough.md
+  - docs/developer/demo-source-release.md
+  - docs/user/README.md
+  - stack.yaml
+  - stack.yaml.lock
+  - test/installed-cli.sh
+  - test/preclosed_pipe.py
+  - test/walkthrough.py
   - examples/incomplete.json
 data-files:
   - examples/interrupted.sse
@@ -10,58 +24,66 @@ data-files:
   - examples/text-response.json
 synopsis: Command-line example with offline preview and live text generation
 dependencies:
-  - base >= 4.20 && < 5
-ghc-options: -Wall -Werror
+  - base == 4.20.*
+ghc-options: -Wall
+flags:
+  strict:
+    description: Treat compiler warnings as errors during development
+    manual: true
+    default: false
+when:
+  - condition: flag(strict)
+    ghc-options: -Werror
 library:
   source-dirs: src
   dependencies:
-    - openai-responses-api
-    - openai-responses-client
-    - aeson
-    - bytestring
-    - http-types
-    - http-client
-    - wai
-    - warp
-    - async
-    - stm
-    - crypton-connection
-    - network
-    - transformers
-    - websockets
-    - text
+    - openai-responses-api == 0.2.*
+    - openai-responses-client == 0.2.*
+    - aeson == 2.2.*
+    - bytestring == 0.12.*
+    - http-types == 0.12.*
+    - http-client == 0.7.*
+    - wai == 3.2.*
+    - warp == 3.4.*
+    - async == 2.2.*
+    - stm == 2.5.*
+    - crypton-connection == 0.4.*
+    - network == 3.2.*
+    - transformers == 0.6.*
+    - websockets == 0.13.*
+    - text == 2.1.*
 executables:
   openai-responses-demo:
     main: Main.hs
     source-dirs: [app, app-model]
     ghc-options: -threaded
     dependencies:
-      - aeson
+      - aeson == 2.2.*
       - openai-responses-demo
-      - openai-responses-api
-      - openai-responses-client
-      - brick
-      - bytestring
-      - text
-      - vty
+      - openai-responses-api == 0.2.*
+      - openai-responses-client == 0.2.*
+      - brick == 2.9.*
+      - bytestring == 0.12.*
+      - text == 2.1.*
+      - vty == 6.4.*
 tests:
   openai-responses-demo-spec:
     main: Spec.hs
     source-dirs: [test, app-model]
     dependencies:
       - openai-responses-demo
-      - hspec
-      - network
-      - websockets
-      - bytestring
-      - QuickCheck
-      - openai-responses-client
-      - openai-responses-api
-      - http-client
-      - http-types
-      - wai
-      - warp
-      - aeson
-      - text
+      - hspec == 2.11.*
+      - network == 3.2.*
+      - websockets == 0.13.*
+      - bytestring == 0.12.*
+      - QuickCheck == 2.15.*
+      - openai-responses-client == 0.2.*
+      - openai-responses-api == 0.2.*
+      - http-client == 0.7.*
+      - http-types == 0.12.*
+      - wai == 3.2.*
+      - warp == 3.4.*
+      - aeson == 2.2.*
+      - text == 2.1.*
     build-tools:
-      - hspec-discover:hspec-discover
+      - hspec-discover:hspec-discover == 2.11.*

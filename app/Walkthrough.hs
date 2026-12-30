@@ -50,7 +50,9 @@ loadFixture InterruptedFixture = do
   case outcome of
     Left Interrupted -> do
       text <- T.concat . reverse <$> readIORef deltas
-      pure (Right (interruptedWalkthrough text))
+      pure $ if T.null text
+        then Left "Expected partial text before the interruption."
+        else Right (interruptedWalkthrough text)
     Left err -> pure (Left ("Cannot decode interrupted fixture: " ++ show err))
     Right _ -> pure (Left "Expected the interrupted fixture to end before a terminal event.")
 
@@ -71,10 +73,6 @@ loadBrowserFixture fixture = do
   loaded <- tryIOError (loadFixture fixture)
   pure $ case loaded of
     Left err -> Left (show err)
-    Right (Right walkthrough)
-      -- EOF without a terminal event can occur before any text is decoded.
-      | fixture == InterruptedFixture && T.null (detail walkthrough) ->
-          Left "Expected partial text before the interruption."
     Right result -> result
 
 showWalkthrough :: Walkthrough -> IO ()
