@@ -5,12 +5,12 @@ Preview, replay, replay-stream, tool-demo, http-demo and websocket-demo examples
 A successful CLI exit requires flushing stdout successfully. Linux CI checks
 a writable file, a full device and a pipe whose reader has closed, using the installed CLI.
 
-The interrupted-stream slice of #21 opens the packaged SSE fixture in Brick
-and lets users inspect partial text and the interrupted outcome separately.
-The refusal slice uses the same controls to show a decoded refusal and its
-relationship to wire status `completed`. Pending delivery for the complete
-response slice of #21, users can inspect the ordered answer segments and
-completion outcome from the packaged text response.
+The three direct walkthrough commands for #21 open the packaged complete
+response, refusal and interrupted stream in Brick. Each has a decoded text
+view and a terminal outcome view. Pending delivery for the browser slice,
+`walkthrough` opens a fixture list and lets users inspect multiple fixtures
+in one terminal session. Back returns to the same fixture selection after
+either a successful visit or a load error.
 
 Pending delivery for #18, the offline WebSocket demo observes peer failures
 during the conversation and preserves an established client error during peer teardown.

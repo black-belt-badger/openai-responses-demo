@@ -2,6 +2,8 @@
 module Walkthrough.Model
   ( Step(..), Walkthrough, completeWalkthrough, interruptedWalkthrough, refusalWalkthrough
   , title, stepLabel, selectedStep, selectStep, detail
+  , Fixture(..), fixtures, fixtureLabel
+  , Browser(..), Direction(..), initialBrowser, moveBrowser, openFixture, backToFixtures
   ) where
 
 import Data.Text (Text)
@@ -17,6 +19,46 @@ data Walkthrough = Walkthrough
   , outcomeText :: Text
   , selectedStep :: Step
   }
+
+data Fixture = CompleteFixture | RefusalFixture | InterruptedFixture
+  deriving (Bounded, Enum, Eq, Show)
+
+fixtures :: [Fixture]
+fixtures = [minBound .. maxBound]
+
+fixtureLabel :: Fixture -> Text
+fixtureLabel CompleteFixture = "Complete"
+fixtureLabel RefusalFixture = "Refusal"
+fixtureLabel InterruptedFixture = "Interrupted"
+
+data Browser = FixtureList Fixture | FixtureDetail Fixture (Either String Walkthrough)
+
+data Direction = Up | Down
+
+initialBrowser :: Browser
+initialBrowser = FixtureList minBound
+
+moveBrowser :: Direction -> Browser -> Browser
+moveBrowser Up (FixtureList fixture)
+  | fixture /= minBound = FixtureList (pred fixture)
+moveBrowser Down (FixtureList fixture)
+  | fixture /= maxBound = FixtureList (succ fixture)
+moveBrowser direction (FixtureDetail fixture result) =
+  FixtureDetail fixture (selectStep step <$> result)
+  where
+    step = case direction of
+      Up -> ResponseText
+      Down -> TerminalOutcome
+moveBrowser _ browser = browser
+
+openFixture :: Either String Walkthrough -> Browser -> Browser
+openFixture result (FixtureList fixture) =
+  FixtureDetail fixture (selectStep ResponseText <$> result)
+openFixture _ browser = browser
+
+backToFixtures :: Browser -> Browser
+backToFixtures (FixtureDetail fixture _) = FixtureList fixture
+backToFixtures browser = browser
 
 interruptedWalkthrough :: Text -> Walkthrough
 interruptedWalkthrough text =

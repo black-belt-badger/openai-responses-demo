@@ -1,6 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module WalkthroughSpec (spec) where
 
+import Data.Text (Text)
 import OpenAI.Responses.API (Outcome(..), Output(..), Response(..))
 import Test.Hspec
 import Walkthrough.Model
@@ -57,8 +58,49 @@ spec = do
     it "rejects a completed response without answer segments" $
       expectCompleteRejection Completed [OtherOutput "reasoning"]
         "Expected the complete fixture to contain answer text."
+  describe "fixture browser" $ do
+    it "starts at Complete and keeps selection within the list bounds" $ do
+      expectList CompleteFixture initialBrowser
+      expectList CompleteFixture (moveBrowser Up initialBrowser)
+      let refusal = moveBrowser Down initialBrowser
+      expectList RefusalFixture refusal
+      let interrupted = moveBrowser Down refusal
+      expectList InterruptedFixture interrupted
+      expectList InterruptedFixture (moveBrowser Down interrupted)
+      expectList RefusalFixture (moveBrowser Up interrupted)
+    it "opens text, switches steps, and returns to the same selection" $ do
+      let opened = openFixture (Right walkthrough) (moveBrowser Down (moveBrowser Down initialBrowser))
+      expectDetail InterruptedFixture ResponseText "A provisional response" opened
+      let terminal = moveBrowser Down opened
+      expectDetail InterruptedFixture TerminalOutcome "Interrupted" terminal
+      expectDetail InterruptedFixture ResponseText "A provisional response" (moveBrowser Up terminal)
+      let list = backToFixtures terminal
+      expectList InterruptedFixture list
+      expectDetail InterruptedFixture ResponseText "A provisional response"
+        (openFixture (Right walkthrough) list)
+    it "can return from a fixture error and open a healthy fixture" $ do
+      let broken = openFixture (Left "Malformed response") initialBrowser
+      case moveBrowser Down broken of
+        FixtureDetail CompleteFixture (Left err) -> err `shouldBe` "Malformed response"
+        _ -> expectationFailure "Navigation replaced the fixture error."
+      let list = backToFixtures broken
+      expectList CompleteFixture list
+      expectDetail InterruptedFixture ResponseText "A provisional response"
+        (openFixture (Right walkthrough) (moveBrowser Down (moveBrowser Down list)))
   where
     refusalError = "Invalid complete fixture: Refusal: [\"No\"]"
+
+expectList :: Fixture -> Browser -> Expectation
+expectList expected (FixtureList fixture) = fixture `shouldBe` expected
+expectList _ _ = expectationFailure "Expected the fixture list."
+
+expectDetail :: Fixture -> Step -> Text -> Browser -> Expectation
+expectDetail expectedFixture expectedStep expectedText browser = case browser of
+  FixtureDetail fixture (Right walkthrough) -> do
+    fixture `shouldBe` expectedFixture
+    selectedStep walkthrough `shouldBe` expectedStep
+    detail walkthrough `shouldBe` expectedText
+  _ -> expectationFailure "Expected a decoded fixture detail."
 
 expectCompleteRejection :: Outcome -> [Output] -> String -> Expectation
 expectCompleteRejection state items expected =
