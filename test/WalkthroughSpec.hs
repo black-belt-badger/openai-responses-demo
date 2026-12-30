@@ -34,3 +34,34 @@ spec = do
     case refusalWalkthrough response of
       Left err -> err `shouldBe` "Expected the refusal fixture to contain a refusal."
       Right _ -> expectationFailure "A completed answer opened a refusal walkthrough."
+  describe "complete response" $ do
+    it "starts on ordered answer segments and can navigate to completion and back" $ do
+      let answers = [Answer "Second example", OtherOutput "reasoning", Answer "First example"]
+      case completeWalkthrough (Response "resp_test" Completed answers) of
+        Left err -> expectationFailure err
+        Right complete -> do
+          selectedStep complete `shouldBe` ResponseText
+          detail complete `shouldBe` "Second example\nFirst example"
+          let terminal = selectStep TerminalOutcome complete
+          selectedStep terminal `shouldBe` TerminalOutcome
+          detail terminal `shouldBe` "Completed"
+          let answer = selectStep ResponseText terminal
+          selectedStep answer `shouldBe` ResponseText
+          detail answer `shouldBe` detail complete
+    it "rejects a refusal even when there is also answer text" $ do
+      expectCompleteRejection Completed [Refusal "No"] refusalError
+      expectCompleteRejection Completed [Answer "Some text", Refusal "No"] refusalError
+    it "rejects an incomplete response with partial text" $
+      expectCompleteRejection (Incomplete Nothing) [Answer "Partial text"]
+        "Invalid complete fixture: Response status: Incomplete Nothing"
+    it "rejects a completed response without answer segments" $
+      expectCompleteRejection Completed [OtherOutput "reasoning"]
+        "Expected the complete fixture to contain answer text."
+  where
+    refusalError = "Invalid complete fixture: Refusal: [\"No\"]"
+
+expectCompleteRejection :: Outcome -> [Output] -> String -> Expectation
+expectCompleteRejection state items expected =
+  case completeWalkthrough (Response "resp_test" state items) of
+    Left err -> err `shouldBe` expected
+    Right _ -> expectationFailure "An invalid response opened a complete walkthrough."

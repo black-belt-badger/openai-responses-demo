@@ -14,10 +14,10 @@ license-file:   LICENSE
 build-type:     Simple
 extra-source-files:
     examples/incomplete.json
-    examples/text-response.json
 data-files:
     examples/interrupted.sse
     examples/refusal.json
+    examples/text-response.json
 
 source-repository head
   type: git
