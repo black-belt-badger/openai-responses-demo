@@ -18,6 +18,8 @@ jobs:
           cabal-update: false
       - run: stack --system-ghc test
       - run: git diff --exit-code -- openai-responses-demo.cabal stack.yaml.lock
+      - name: Check the installed walkthrough in a pseudo-terminal
+        run: python3 test/interrupted_walkthrough.py "$(stack --system-ghc path --local-install-root)/bin/openai-responses-demo"
       - name: Replay synthetic responses through the CLI
         shell: bash
         run: |

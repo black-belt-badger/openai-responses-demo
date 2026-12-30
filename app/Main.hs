@@ -5,12 +5,16 @@ import System.Environment (getArgs)
 import System.Exit (die)
 import System.IO (hFlush, stdout)
 import System.IO.Error (catchIOError, ioeGetHandle)
+import Walkthrough (runWalkthrough)
 
 main :: IO ()
 main = catchIOError run report
   where
     run = do
-      getArgs >>= runDemo
+      args <- getArgs
+      case args of
+        ["walkthrough", "interrupted"] -> runWalkthrough
+        _ -> runDemo args
       hFlush stdout
 
     -- GHC treats an uncaught broken pipe on stdout as a successful exit.
