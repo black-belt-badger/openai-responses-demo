@@ -17,10 +17,21 @@ assert json.load(sys.stdin) == {"model": "fixture", "input": "Say hello"}
 printf '%s\n' "Replay synthetic responses"
 "$demo" replay < "$fixtures/text-response.json" > actual.txt
 printf '%s\n' 'Hello from the offline fixture.' 'Second text segment.' | diff -u - actual.txt
-if "$demo" replay <<< '{'; then exit 1; fi
+
+printf '%s\n' "Reject malformed replay JSON"
+status=0
+"$demo" replay <<< '{' > actual.txt 2> reason || status=$?
+test "$status" -eq 1
+test ! -s actual.txt
+grep -q '^Unexpected end-of-input' reason
+
 test "$("$demo" tool-demo)" = 42
-if "$demo" replay < "$fixtures/refusal.json" 2> reason; then exit 1; fi
-grep -F 'I cannot help with that.' reason
+printf '%s\n' "Reject a refused response"
+status=0
+"$demo" replay < "$fixtures/refusal.json" > actual.txt 2> reason || status=$?
+test "$status" -eq 1
+test ! -s actual.txt
+printf '%s\n' 'Refusal: I cannot help with that.' 'Response refused.' | diff -u - reason
 if "$demo" replay < "$fixtures/incomplete.json" > partial 2> reason; then exit 1; fi
 grep -Fx 'Partial answer' partial
 grep -F 'max_output_tokens' reason
