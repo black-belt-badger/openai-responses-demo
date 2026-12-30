@@ -1,6 +1,8 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Walkthrough
-  (runCompleteWalkthrough, runFixtureBrowser, runInterruptedWalkthrough, runRefusalWalkthrough) where
+  ( runCompleteWalkthrough, runFixtureBrowser, runInterruptedWalkthrough
+  , runRefusalWalkthrough, runToolCallWalkthrough
+  ) where
 
 import Brick hiding (Down, Up)
 import Control.Monad (void)
@@ -12,6 +14,7 @@ import qualified Data.Text as T
 import qualified Graphics.Vty as V
 import OpenAI.Responses.API (Response)
 import OpenAI.Responses.Stream (StreamError(..), StreamEvent(..), readEventStream)
+import OpenAI.Responses.Workflow (offlineToolTrace)
 import Paths_openai_responses_demo (getDataFileName)
 import System.Exit (die)
 import System.IO (IOMode(ReadMode), withBinaryFile)
@@ -27,12 +30,16 @@ runRefusalWalkthrough = runWalkthrough RefusalFixture
 runCompleteWalkthrough :: IO ()
 runCompleteWalkthrough = runWalkthrough CompleteFixture
 
+runToolCallWalkthrough :: IO ()
+runToolCallWalkthrough = runWalkthrough ToolCallFixture
+
 runWalkthrough :: Fixture -> IO ()
 runWalkthrough fixture = loadFixture fixture >>= either die showWalkthrough
 
 loadFixture :: Fixture -> IO (Either String Walkthrough)
 loadFixture CompleteFixture = loadJSON "complete" "examples/text-response.json" completeWalkthrough
 loadFixture RefusalFixture = loadJSON "refusal" "examples/refusal.json" refusalWalkthrough
+loadFixture ToolCallFixture = fmap (fmap toolCallWalkthrough) offlineToolTrace
 loadFixture InterruptedFixture = do
   path <- getDataFileName "examples/interrupted.sse"
   deltas <- newIORef []
@@ -84,8 +91,8 @@ terminalApp draw handle = App
 
 handleEvent :: BrickEvent () () -> EventM () Walkthrough ()
 handleEvent (VtyEvent (V.EvKey key [])) = case key of
-  V.KUp -> modify (selectStep ResponseText)
-  V.KDown -> modify (selectStep TerminalOutcome)
+  V.KUp -> modify (moveStep Up)
+  V.KDown -> modify (moveStep Down)
   V.KChar 'q' -> halt
   V.KEsc -> halt
   _ -> pure ()
@@ -143,11 +150,10 @@ drawWalkthrough :: T.Text -> Walkthrough -> [Widget ()]
 drawWalkthrough controls walkthrough =
   [ vBox
       [ txtWrap (title walkthrough)
-      , padTop (Pad 1) (row ResponseText)
-      , row TerminalOutcome
+      , padTop (Pad 1) (vBox (map row (stepRows walkthrough)))
       , padTop (Pad 1) (txtWrap (detail walkthrough))
       , padTop (Pad 1) (txtWrap controls)
       ]
   ]
   where
-    row step = txtWrap (selectionMark (step == selectedStep walkthrough) <> stepLabel walkthrough step)
+    row (selected, label) = txtWrap (selectionMark selected <> label)

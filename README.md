@@ -20,7 +20,7 @@ Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interru
 
 ## Offline walkthroughs
 
-Run `openai-responses-demo walkthrough` in a terminal, or use `stack run -- walkthrough` from the checkout. Use Up and Down to select Complete, Refusal or Interrupted, then press Enter to open it. Each fixture opens on its decoded text. Use Down to inspect the terminal outcome and Up to return to the text.
+Run `openai-responses-demo walkthrough` in a terminal, or use `stack run -- walkthrough` from the checkout. Use Up and Down to select Complete, Refusal, Interrupted or Local tool call, then press Enter to open it. Use Up and Down to move between the steps of the selected walkthrough.
 
 Press `b` to return to the list with the same fixture selected. This also works if a fixture fails to open. Resizing preserves your selection. Press `q` or Esc to quit from either screen.
 
@@ -31,8 +31,9 @@ You can also open a single fixture directly by appending its name to either laun
 | `complete` | Both decoded answer segments in order and the `Completed` outcome. |
 | `refusal` | The decoded refusal and its wire status of `completed`. |
 | `interrupted` | The partial text `Partial answer` and the `Interrupted` outcome after the stream ends before a terminal event. |
+| `tool-call` | The decoded tool call, the continuation sent to the local partner and the completed final response. |
 
-The direct commands use Up and Down to switch views and `q` or Esc to quit. The installed walkthrough commands read their fixtures from the package data directory and can run from any working directory.
+Run `openai-responses-demo walkthrough tool-call` or `stack run -- walkthrough tool-call` to open the local conversation directly. It runs once each time you open it. The direct commands use Up and Down to switch views and `q` or Esc to quit. All installed walkthrough commands can run from any working directory.
 
 See the [Brick walkthrough learning note](docs/developer/brick-walkthrough.md) for the code behind the interaction.
 
