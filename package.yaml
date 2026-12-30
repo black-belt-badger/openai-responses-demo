@@ -4,10 +4,10 @@ license: MIT
 github: black-belt-badger/openai-responses-demo
 extra-source-files:
   - examples/incomplete.json
-  - examples/text-response.json
 data-files:
   - examples/interrupted.sse
   - examples/refusal.json
+  - examples/text-response.json
 synopsis: Command-line example with offline preview and live text generation
 dependencies:
   - base >= 4.20 && < 5

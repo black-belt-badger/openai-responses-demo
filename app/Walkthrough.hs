@@ -1,5 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
-module Walkthrough (runInterruptedWalkthrough, runRefusalWalkthrough) where
+module Walkthrough (runCompleteWalkthrough, runInterruptedWalkthrough, runRefusalWalkthrough) where
 
 import Brick
 import Control.Monad (void)
@@ -8,10 +8,12 @@ import qualified Data.ByteString as BS
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import qualified Data.Text as T
 import qualified Graphics.Vty as V
+import OpenAI.Responses.API (Response)
 import OpenAI.Responses.Stream (StreamError(..), StreamEvent(..), readEventStream)
 import Paths_openai_responses_demo (getDataFileName)
 import System.Exit (die)
 import System.IO (IOMode(ReadMode), withBinaryFile)
+import System.IO.Error (catchIOError)
 import Walkthrough.Model
 
 runInterruptedWalkthrough :: IO ()
@@ -30,12 +32,19 @@ runInterruptedWalkthrough = do
     Right _ -> die "Expected the interrupted fixture to end before a terminal event."
 
 runRefusalWalkthrough :: IO ()
-runRefusalWalkthrough = do
-  path <- getDataFileName "examples/refusal.json"
-  decoded <- eitherDecodeFileStrict' path
+runRefusalWalkthrough = runJSONWalkthrough "refusal" "examples/refusal.json" refusalWalkthrough
+
+runCompleteWalkthrough :: IO ()
+runCompleteWalkthrough = runJSONWalkthrough "complete" "examples/text-response.json" completeWalkthrough
+
+runJSONWalkthrough :: String -> FilePath -> (Response -> Either String Walkthrough) -> IO ()
+runJSONWalkthrough scenario fixture classify = do
+  path <- getDataFileName fixture
+  decoded <- catchIOError (eitherDecodeFileStrict' path) $ \err ->
+    die ("Cannot read " ++ scenario ++ " fixture: " ++ show err)
   case decoded of
-    Left err -> die ("Cannot decode refusal fixture: " ++ err)
-    Right response -> either die showWalkthrough (refusalWalkthrough response)
+    Left err -> die ("Cannot decode " ++ scenario ++ " fixture: " ++ err)
+    Right response -> either die showWalkthrough (classify response)
 
 showWalkthrough :: Walkthrough -> IO ()
 showWalkthrough = void . defaultMain walkthroughApp

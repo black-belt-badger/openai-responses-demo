@@ -1,12 +1,12 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Walkthrough.Model
-  ( Step(..), Walkthrough, interruptedWalkthrough, refusalWalkthrough
+  ( Step(..), Walkthrough, completeWalkthrough, interruptedWalkthrough, refusalWalkthrough
   , title, stepLabel, selectedStep, selectStep, detail
   ) where
 
 import Data.Text (Text)
 import qualified Data.Text as T
-import OpenAI.Responses.API (Outcome(..), Output(..), Response(..))
+import OpenAI.Responses.API (Outcome(..), Output(..), Response(..), TextResponse(..), completedText)
 
 data Step = ResponseText | TerminalOutcome deriving (Eq, Show)
 
@@ -21,6 +21,14 @@ data Walkthrough = Walkthrough
 interruptedWalkthrough :: Text -> Walkthrough
 interruptedWalkthrough text =
   Walkthrough "Recorded stream walkthrough" "Partial text" text "Interrupted" ResponseText
+
+completeWalkthrough :: Response -> Either String Walkthrough
+completeWalkthrough response = case completedText response of
+  Left err -> Left ("Invalid complete fixture: " ++ err)
+  Right (TextResponse _ []) -> Left "Expected the complete fixture to contain answer text."
+  Right (TextResponse _ answers) -> Right
+    (Walkthrough "Recorded complete response walkthrough" "Answer text"
+      (T.intercalate "\n" answers) "Completed" ResponseText)
 
 refusalWalkthrough :: Response -> Either String Walkthrough
 refusalWalkthrough response = case outcome response of
