@@ -5,7 +5,7 @@ import System.Environment (getArgs)
 import System.Exit (die)
 import System.IO (hFlush, stdout)
 import System.IO.Error (catchIOError, ioeGetHandle)
-import Walkthrough (runWalkthrough)
+import Walkthrough (runInterruptedWalkthrough, runRefusalWalkthrough)
 
 main :: IO ()
 main = catchIOError run report
@@ -13,7 +13,8 @@ main = catchIOError run report
     run = do
       args <- getArgs
       case args of
-        ["walkthrough", "interrupted"] -> runWalkthrough
+        ["walkthrough", "interrupted"] -> runInterruptedWalkthrough
+        ["walkthrough", "refusal"] -> runRefusalWalkthrough
         _ -> runDemo args
       hFlush stdout
 

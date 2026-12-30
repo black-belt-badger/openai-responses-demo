@@ -14,10 +14,10 @@ license-file:   LICENSE
 build-type:     Simple
 extra-source-files:
     examples/incomplete.json
-    examples/refusal.json
     examples/text-response.json
 data-files:
     examples/interrupted.sse
+    examples/refusal.json
 
 source-repository head
   type: git
@@ -64,9 +64,11 @@ executable openai-responses-demo
       app-model
   ghc-options: -Wall -Werror -threaded
   build-depends:
-      base >=4.20 && <5
+      aeson
+    , base >=4.20 && <5
     , brick
     , bytestring
+    , openai-responses-api
     , openai-responses-client
     , openai-responses-demo
     , text

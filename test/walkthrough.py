@@ -1,28 +1,38 @@
-"""Exercise the installed walkthrough in an xterm-compatible pseudo-terminal."""
+"""Exercise the installed walkthroughs in an xterm-compatible pseudo-terminal."""
 
 import errno
+import json
 import os
 from pathlib import Path
 import pty
 import select
 import signal
+import subprocess
 import sys
 import tempfile
 import termios
 import time
 
 
-def check(executable, cwd):
+def offline_env():
     env = {**os.environ, "TERM": "xterm", "LC_ALL": "C"}
     for name in ("openai_responses_demo_datadir", "OPENAI_API_KEY", "OPENAI_RUN_LIVE"):
         env.pop(name, None)
+
+    return env
+
+
+def check(executable, cwd, scenario, label, detail, outcome, *, datadir=None):
+    env = offline_env()
+    if datadir is not None:
+        env["openai_responses_demo_datadir"] = str(datadir)
 
     pid, terminal = pty.fork()
     if pid == 0:
         try:
             termios.tcsetwinsize(0, (16, 24))
             os.chdir(cwd)
-            os.execve(executable, [executable, "walkthrough", "interrupted"], env)
+            os.execve(executable, [executable, "walkthrough", scenario], env)
         except OSError as error:
             print(error, file=sys.stderr, flush=True)
             os._exit(127)
@@ -49,14 +59,14 @@ def check(executable, cwd):
                 raise AssertionError(f"Timed out waiting for {fragments!r}. Saw {output!r}")
 
     try:
-        expect(b"> Partial text", b"Partial answer")
+        expect(label, detail)
         os.write(terminal, b"\x1bOB")  # Down in xterm application cursor mode
-        expect(b"> Terminal outcome", b"Interrupted")
+        expect(b"> Terminal outcome", *outcome)
         termios.tcsetwinsize(terminal, (24, 80))
         # This line wraps at the initial width. The redraw must preserve the selection.
-        expect(b"> Terminal outcome", b"Up/Down: select. q or Esc: quit.")
+        expect(b"> Terminal outcome", *outcome, b"Up/Down: select. q or Esc: quit.")
         os.write(terminal, b"\x1bOA")  # Up
-        expect(b"> Partial text", b"Partial answer")
+        expect(label, detail)
         os.write(terminal, b"q")
 
         while time.monotonic() < deadline:
@@ -76,7 +86,33 @@ def check(executable, cwd):
         os.close(terminal)
 
 
+def check_refusal_overrides(executable, cwd):
+    fixtures = Path(__file__).resolve().parents[1] / "examples"
+    datadir = Path(cwd) / "data"
+    override = datadir / "examples" / "refusal.json"
+    override.parent.mkdir(parents=True)
+
+    response = json.loads((fixtures / "refusal.json").read_text())
+    response["output"][0]["content"][0]["refusal"] = "New refusal wording."
+    override.write_text(json.dumps(response))
+    check(executable, cwd, "refusal", b"> Refusal text", b"New refusal wording.",
+          (b"Response refused.", b"Wire status: completed"), datadir=datadir)
+
+    override.write_bytes((fixtures / "text-response.json").read_bytes())
+    env = {**offline_env(), "openai_responses_demo_datadir": str(datadir)}
+    result = subprocess.run([executable, "walkthrough", "refusal"], cwd=cwd,
+                            env=env, capture_output=True, timeout=10)
+    if (result.returncode, result.stdout, result.stderr) != (
+        1, b"", b"Expected the refusal fixture to contain a refusal.\n"
+    ):
+        raise AssertionError(f"Unexpected result for a completed answer: {result!r}")
+
+
 if __name__ == "__main__":
     executable = str(Path(sys.argv[1]).resolve(strict=True))
     with tempfile.TemporaryDirectory() as cwd:
-        check(executable, cwd)
+        check(executable, cwd, "interrupted", b"> Partial text", b"Partial answer",
+              (b"Interrupted",))
+        check(executable, cwd, "refusal", b"> Refusal text", b"I cannot help with that.",
+              (b"Response refused.", b"Wire status: completed"))
+        check_refusal_overrides(executable, cwd)
