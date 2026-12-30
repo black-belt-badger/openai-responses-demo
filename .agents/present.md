@@ -19,3 +19,10 @@ continuation and final response as three steps.
 
 Pending delivery for #18, the offline WebSocket demo observes peer failures
 during the conversation and preserves an established client error during peer teardown.
+
+Pending delivery for #39, the Demo 0.2.0.0 source release targets API and
+Client 0.2 and includes its offline CLI checks. Stack and CI enable strict
+compiler warnings. The default Cabal build uses `-Wall`. The installed
+walkthroughs load their data from the package installation. See the
+[source release guide](../docs/developer/demo-source-release.md) for the offline
+archive qualification.

@@ -10,6 +10,9 @@ record the caller, counterexample and stopping point on the owning issue.
 
 Edit package.yaml and regenerate the Cabal file with Stack. Run `stack test` and `bash .agents/commands/check-patch.sh`. Name Hspec modules *Spec.hs and export spec. Tests run offline after dependencies have been installed.
 
+For the packaged CLI and dependency archives, follow the
+[Demo source release guide](docs/developer/demo-source-release.md).
+
 ## Verify the offline tool conversation
 
 Start from a clean checkout with the committed Stack files. Compare the API

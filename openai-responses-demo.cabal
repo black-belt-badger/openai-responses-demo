@@ -5,14 +5,29 @@ cabal-version: 1.12
 -- see: https://github.com/sol/hpack
 
 name:           openai-responses-demo
-version:        0.1.0.0
+version:        0.2.0.0
 synopsis:       Command-line example with offline preview and live text generation
+description:    Offline terminal walkthroughs and command-line examples for the OpenAI Responses API, with opt-in live text and streaming.
+category:       Web
 homepage:       https://github.com/black-belt-badger/openai-responses-demo#readme
 bug-reports:    https://github.com/black-belt-badger/openai-responses-demo/issues
+maintainer:     https://github.com/black-belt-badger/openai-responses-demo/issues
 license:        MIT
 license-file:   LICENSE
 build-type:     Simple
+tested-with:
+    GHC == 9.10.3
 extra-source-files:
+    README.md
+    CONTRIBUTING.md
+    docs/developer/brick-walkthrough.md
+    docs/developer/demo-source-release.md
+    docs/user/README.md
+    stack.yaml
+    stack.yaml.lock
+    test/installed-cli.sh
+    test/preclosed_pipe.py
+    test/walkthrough.py
     examples/incomplete.json
 data-files:
     examples/interrupted.sse
@@ -22,6 +37,11 @@ data-files:
 source-repository head
   type: git
   location: https://github.com/black-belt-badger/openai-responses-demo
+
+flag strict
+  description: Treat compiler warnings as errors during development
+  manual: True
+  default: False
 
 library
   exposed-modules:
@@ -33,25 +53,27 @@ library
       Paths_openai_responses_demo
   hs-source-dirs:
       src
-  ghc-options: -Wall -Werror
+  ghc-options: -Wall
   build-depends:
-      aeson
-    , async
-    , base >=4.20 && <5
-    , bytestring
-    , crypton-connection
-    , http-client
-    , http-types
-    , network
-    , openai-responses-api
-    , openai-responses-client
-    , stm
-    , text
-    , transformers
-    , wai
-    , warp
-    , websockets
+      aeson ==2.2.*
+    , async ==2.2.*
+    , base ==4.20.*
+    , bytestring ==0.12.*
+    , crypton-connection ==0.4.*
+    , http-client ==0.7.*
+    , http-types ==0.12.*
+    , network ==3.2.*
+    , openai-responses-api ==0.2.*
+    , openai-responses-client ==0.2.*
+    , stm ==2.5.*
+    , text ==2.1.*
+    , transformers ==0.6.*
+    , wai ==3.2.*
+    , warp ==3.4.*
+    , websockets ==0.13.*
   default-language: Haskell2010
+  if flag(strict)
+    ghc-options: -Werror
 
 executable openai-responses-demo
   main-is: Main.hs
@@ -62,18 +84,20 @@ executable openai-responses-demo
   hs-source-dirs:
       app
       app-model
-  ghc-options: -Wall -Werror -threaded
+  ghc-options: -Wall -threaded
   build-depends:
-      aeson
-    , base >=4.20 && <5
-    , brick
-    , bytestring
-    , openai-responses-api
-    , openai-responses-client
+      aeson ==2.2.*
+    , base ==4.20.*
+    , brick ==2.9.*
+    , bytestring ==0.12.*
+    , openai-responses-api ==0.2.*
+    , openai-responses-client ==0.2.*
     , openai-responses-demo
-    , text
-    , vty
+    , text ==2.1.*
+    , vty ==6.4.*
   default-language: Haskell2010
+  if flag(strict)
+    ghc-options: -Werror
 
 test-suite openai-responses-demo-spec
   type: exitcode-stdio-1.0
@@ -89,23 +113,25 @@ test-suite openai-responses-demo-spec
   hs-source-dirs:
       test
       app-model
-  ghc-options: -Wall -Werror
+  ghc-options: -Wall
   build-tool-depends:
-      hspec-discover:hspec-discover
+      hspec-discover:hspec-discover ==2.11.*
   build-depends:
-      QuickCheck
-    , aeson
-    , base >=4.20 && <5
-    , bytestring
-    , hspec
-    , http-client
-    , http-types
-    , network
-    , openai-responses-api
-    , openai-responses-client
+      QuickCheck ==2.15.*
+    , aeson ==2.2.*
+    , base ==4.20.*
+    , bytestring ==0.12.*
+    , hspec ==2.11.*
+    , http-client ==0.7.*
+    , http-types ==0.12.*
+    , network ==3.2.*
+    , openai-responses-api ==0.2.*
+    , openai-responses-client ==0.2.*
     , openai-responses-demo
-    , text
-    , wai
-    , warp
-    , websockets
+    , text ==2.1.*
+    , wai ==3.2.*
+    , warp ==3.4.*
+    , websockets ==0.13.*
   default-language: Haskell2010
+  if flag(strict)
+    ghc-options: -Werror
