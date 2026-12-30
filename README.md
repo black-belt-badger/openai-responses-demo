@@ -41,4 +41,4 @@ Both commands start a synthetic peer on an ephemeral loopback port and use the R
 
 ## Opt-in hosted smoke tests
 
-Set `OPENAI_API_KEY` in the environment. With a model supporting text, streaming and function calling, run `OPENAI_RUN_LIVE=1 stack run -- live-tests MODEL`. This makes up to four billable POST requests, with a 256-output-token cap per request. The first tool response is stored for the follow-up by ID. The suite checks nonempty text, agreement between streaming deltas and final text, and the final tool answer. Normal CI uses a loopback server and a dummy credential.
+Set `OPENAI_API_KEY` in the environment. With a model supporting text, streaming and function calling, run `OPENAI_RUN_LIVE=1 stack run -- live-tests MODEL`. This makes up to four billable POST requests, with a 256-output-token cap per request. The first tool response is stored for the follow-up by ID. The suite checks nonempty text, agreement between streaming deltas and final text, and the final tool answer. After trimming surrounding whitespace, the check accepts `42` or `The result of doubling 21 is 42.`. Normal CI uses a loopback server and a dummy credential.

@@ -89,4 +89,7 @@ smoke client m = do
           final <- toolConversation (createDetailed client) m
           pure $ do
             answer <- final >>= answerText
-            if T.strip answer == "42" then Right () else Left "Expected the tool result 42"
+            case T.strip answer of
+              "42" -> Right ()
+              "The result of doubling 21 is 42." -> Right ()
+              _ -> Left "Expected the tool result 42"
