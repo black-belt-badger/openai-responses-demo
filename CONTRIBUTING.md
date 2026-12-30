@@ -34,11 +34,16 @@ Expect exit 1, `Partial answer` on stdout and `max_output_tokens` on stderr.
 Partial text alone cannot establish completion.
 
 To check the call ID guard, copy `src` to a temporary directory and run
-`stack exec -- runghc -i"$dir/src" app/Main.hs tool-demo` from the checkout,
-where `$dir` contains that copy. Confirm the baseline prints `42`. In the
-copy of `Workflow.hs`, replace only `callId call` in the outgoing request
-with `String "call_wrong"`. Keep the fixture's expectation intact. Repeat
-the command and require exit 1, empty stdout and
+the tool workflow from the checkout, where `$dir` contains that copy.
+
+```sh
+printf '%s\n' 'import OpenAI.Responses.Demo (runDemo)' 'main = runDemo ["tool-demo"]' > "$dir/ToolProbe.hs"
+stack exec -- runghc -i"$dir/src" "$dir/ToolProbe.hs"
+```
+
+Confirm the baseline prints `42`. In the copy of `Workflow.hs`, replace only
+`callId call` in the outgoing request with `String "call_wrong"`. Keep the
+fixture's expectation intact. Repeat the command and require exit 1, empty stdout and
 `Incorrect function output or call ID` on stderr.
 
 ## Hand off the result

@@ -4,7 +4,8 @@ license: MIT
 github: black-belt-badger/openai-responses-demo
 extra-source-files:
   - examples/*.json
-  - examples/*.sse
+data-files:
+  - examples/interrupted.sse
 synopsis: Command-line example with offline preview and live text generation
 dependencies:
   - base >= 4.20 && < 5
@@ -30,12 +31,19 @@ library:
 executables:
   openai-responses-demo:
     main: Main.hs
-    source-dirs: app
-    dependencies: [openai-responses-demo]
+    source-dirs: [app, app-model]
+    ghc-options: -threaded
+    dependencies:
+      - openai-responses-demo
+      - openai-responses-client
+      - brick
+      - bytestring
+      - text
+      - vty
 tests:
   openai-responses-demo-spec:
     main: Spec.hs
-    source-dirs: test
+    source-dirs: [test, app-model]
     dependencies:
       - openai-responses-demo
       - hspec
@@ -50,5 +58,6 @@ tests:
       - wai
       - warp
       - aeson
+      - text
     build-tools:
       - hspec-discover:hspec-discover
