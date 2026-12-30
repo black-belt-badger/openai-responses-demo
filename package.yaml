@@ -3,9 +3,11 @@ version: 0.1.0.0
 license: MIT
 github: black-belt-badger/openai-responses-demo
 extra-source-files:
-  - examples/*.json
+  - examples/incomplete.json
+  - examples/text-response.json
 data-files:
   - examples/interrupted.sse
+  - examples/refusal.json
 synopsis: Command-line example with offline preview and live text generation
 dependencies:
   - base >= 4.20 && < 5
@@ -34,7 +36,9 @@ executables:
     source-dirs: [app, app-model]
     ghc-options: -threaded
     dependencies:
+      - aeson
       - openai-responses-demo
+      - openai-responses-api
       - openai-responses-client
       - brick
       - bytestring

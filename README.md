@@ -18,9 +18,13 @@ Replay `examples/refusal.json` or `examples/incomplete.json` to see the CLI repo
 
 Run `stack run -- replay-stream < examples/interrupted.sse` to replay an interrupted SSE stream offline. The fixture delivers two text deltas and ends before a terminal event. The CLI writes `Partial answer` to stdout, reports `Interrupted` on stderr and exits 1.
 
-## Interrupted stream walkthrough
+## Offline walkthroughs
 
-In a terminal, run `stack run -- walkthrough interrupted` to inspect the packaged SSE fixture offline. Use Up and Down to switch between the decoded partial text and the terminal outcome. The text is `Partial answer`. The outcome is `Interrupted` because the stream ended before a terminal event. Resize the terminal as needed and press `q` or Esc to quit. The installed `openai-responses-demo walkthrough interrupted` command looks up the fixture in its package data directory and can run from any working directory.
+In a terminal, run `stack run -- walkthrough interrupted` to inspect the packaged SSE fixture. The decoded text is `Partial answer`. The outcome is `Interrupted` because the stream ended before a terminal event.
+
+Run `stack run -- walkthrough refusal` to inspect the packaged JSON fixture. Its wire status is `completed`, and the decoded message contains a refusal. The outcome view reports the refusal, just as CLI replay does.
+
+Use Up and Down to switch between the text and the outcome. Resize the terminal as needed and press `q` or Esc to quit. Both installed `openai-responses-demo walkthrough` commands look up their fixtures in the package data directory and can run from any working directory.
 
 See the [Brick walkthrough learning note](docs/developer/brick-walkthrough.md) for the code behind the interaction.
 

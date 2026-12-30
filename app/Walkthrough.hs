@@ -1,8 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
-module Walkthrough (runWalkthrough) where
+module Walkthrough (runInterruptedWalkthrough, runRefusalWalkthrough) where
 
 import Brick
 import Control.Monad (void)
+import Data.Aeson (eitherDecodeFileStrict')
 import qualified Data.ByteString as BS
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import qualified Data.Text as T
@@ -13,8 +14,8 @@ import System.Exit (die)
 import System.IO (IOMode(ReadMode), withBinaryFile)
 import Walkthrough.Model
 
-runWalkthrough :: IO ()
-runWalkthrough = do
+runInterruptedWalkthrough :: IO ()
+runInterruptedWalkthrough = do
   path <- getDataFileName "examples/interrupted.sse"
   deltas <- newIORef []
   let collect (TextDelta text) = modifyIORef' deltas (text :)
@@ -24,9 +25,20 @@ runWalkthrough = do
   case outcome of
     Left Interrupted -> do
       text <- T.concat . reverse <$> readIORef deltas
-      void (defaultMain walkthroughApp (interruptedWalkthrough text))
+      showWalkthrough (interruptedWalkthrough text)
     Left err -> die ("Cannot decode interrupted fixture: " ++ show err)
     Right _ -> die "Expected the interrupted fixture to end before a terminal event."
+
+runRefusalWalkthrough :: IO ()
+runRefusalWalkthrough = do
+  path <- getDataFileName "examples/refusal.json"
+  decoded <- eitherDecodeFileStrict' path
+  case decoded of
+    Left err -> die ("Cannot decode refusal fixture: " ++ err)
+    Right response -> either die showWalkthrough (refusalWalkthrough response)
+
+showWalkthrough :: Walkthrough -> IO ()
+showWalkthrough = void . defaultMain walkthroughApp
 
 walkthroughApp :: App Walkthrough () ()
 walkthroughApp = App
@@ -39,7 +51,7 @@ walkthroughApp = App
 
 handleEvent :: BrickEvent () () -> EventM () Walkthrough ()
 handleEvent (VtyEvent (V.EvKey key [])) = case key of
-  V.KUp -> modify (selectStep PartialText)
+  V.KUp -> modify (selectStep ResponseText)
   V.KDown -> modify (selectStep TerminalOutcome)
   V.KChar 'q' -> halt
   V.KEsc -> halt
@@ -50,15 +62,15 @@ handleEvent _ = pure ()
 drawWalkthrough :: Walkthrough -> [Widget ()]
 drawWalkthrough walkthrough =
   [ vBox
-      [ txtWrap "Recorded stream walkthrough"
-      , padTop (Pad 1) (row PartialText "Partial text")
-      , row TerminalOutcome "Terminal outcome"
+      [ txtWrap (title walkthrough)
+      , padTop (Pad 1) (row ResponseText)
+      , row TerminalOutcome
       , padTop (Pad 1) (txtWrap (detail walkthrough))
       , padTop (Pad 1) (txtWrap "Up/Down: select. q or Esc: quit.")
       ]
   ]
   where
-    row step label = txtWrap (marker step <> label)
+    row step = txtWrap (marker step <> stepLabel walkthrough step)
     marker step
       | step == selectedStep walkthrough = "> "
       | otherwise = "  "
