@@ -157,6 +157,36 @@ def check_browser(executable, cwd):
         expect(b"> Interrupted", b"Enter: open")
 
 
+def check_tool_call(terminal, expect):
+    expect(b"> Tool call", b"double_integer", b"number = 21", b"call_id = call_demo")
+    os.write(terminal, DOWN)
+    expect(b"> Continuation", b'output = "42"', b"call_id = call_demo",
+           b"previous_response_id = resp_first")
+    os.write(terminal, DOWN)
+    expect(b"> Final response", b"Answer: 42", b"Response ID: resp_final", b"Status: Completed")
+    termios.tcsetwinsize(terminal, (20, 72))
+    expect(b"> Final response", b"Answer: 42", b"Response ID: resp_final", b"Status: Completed")
+
+
+def check_tool_browser(executable, cwd):
+    with walkthrough_session(executable, cwd, size=(24, 80)) as (terminal, expect):
+        expect(b"> Complete", b"Local tool call", b"Enter: open")
+        os.write(terminal, DOWN + DOWN + DOWN)
+        expect(b"> Local tool call")
+        os.write(terminal, b"\r")
+        check_tool_call(terminal, expect)
+        os.write(terminal, b"b")
+        expect(b"> Local tool call", b"Enter: open")
+        os.write(terminal, b"\r")
+        expect(b"> Tool call", b"double_integer", b"number = 21")
+        os.write(terminal, b"b")
+        expect(b"> Local tool call", b"Enter: open")
+        os.write(terminal, UP)
+        expect(b"> Interrupted")
+        os.write(terminal, b"\r")
+        expect(b"> Partial text", b"Partial answer")
+
+
 def check_browser_recovery(executable, cwd):
     fixtures = Path(__file__).resolve().parents[1] / "examples"
     datadir = Path(cwd) / "browser-data"
@@ -266,3 +296,6 @@ if __name__ == "__main__":
         check_complete_overrides(executable, cwd)
         check_browser(executable, cwd)
         check_browser_recovery(executable, cwd)
+        check_tool_browser(executable, cwd)
+        with walkthrough_session(executable, cwd, "tool-call", size=(24, 80)) as (terminal, expect):
+            check_tool_call(terminal, expect)

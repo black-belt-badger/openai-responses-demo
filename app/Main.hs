@@ -6,7 +6,9 @@ import System.Exit (die)
 import System.IO (hFlush, stdout)
 import System.IO.Error (catchIOError, ioeGetHandle)
 import Walkthrough
-  (runCompleteWalkthrough, runFixtureBrowser, runInterruptedWalkthrough, runRefusalWalkthrough)
+  ( runCompleteWalkthrough, runFixtureBrowser, runInterruptedWalkthrough
+  , runRefusalWalkthrough, runToolCallWalkthrough
+  )
 
 main :: IO ()
 main = catchIOError run report
@@ -18,6 +20,7 @@ main = catchIOError run report
         ["walkthrough", "complete"] -> runCompleteWalkthrough
         ["walkthrough", "interrupted"] -> runInterruptedWalkthrough
         ["walkthrough", "refusal"] -> runRefusalWalkthrough
+        ["walkthrough", "tool-call"] -> runToolCallWalkthrough
         _ -> runDemo args
       hFlush stdout
 

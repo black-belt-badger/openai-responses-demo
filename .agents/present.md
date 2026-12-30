@@ -12,5 +12,10 @@ view and a terminal outcome view. Pending delivery for the browser slice,
 in one terminal session. Back returns to the same fixture selection after
 either a successful visit or a load error.
 
+Pending delivery for the #21 local tool call slice, the browser also offers
+Local tool call and `walkthrough tool-call` opens it directly. Each visit runs
+the in-process `tool-demo` conversation once and displays its call,
+continuation and final response as three steps.
+
 Pending delivery for #18, the offline WebSocket demo observes peer failures
 during the conversation and preserves an established client error during peer teardown.
