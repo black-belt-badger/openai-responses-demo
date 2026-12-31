@@ -40,8 +40,11 @@ status=0
 test "$status" -eq 1
 printf 'Partial answer\n' | diff -u - partial
 printf 'Interrupted\n' | diff -u - reason
-if env -u OPENAI_RUN_LIVE -u OPENAI_API_KEY "$demo" live-tests fixture 2> reason; then exit 1; fi
-grep -F 'OPENAI_RUN_LIVE' reason
+status=0
+env -u OPENAI_RUN_LIVE -u OPENAI_API_KEY "$demo" live-tests fixture > actual.txt 2> reason || status=$?
+test "$status" -eq 1
+test ! -s actual.txt
+printf '%s\n' 'Set OPENAI_RUN_LIVE=1 to opt into four billable requests.' | diff -u - reason
 
 printf '%s\n' "Check CLI output delivery"
 "$demo" tool-demo > actual.txt 2> reason
