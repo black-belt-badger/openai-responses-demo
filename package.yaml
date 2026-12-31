@@ -68,6 +68,8 @@ executables:
       - vty == 6.4.*
 tests:
   openai-responses-demo-spec:
+    # Warp's timer manager requires the threaded runtime for loopback tests.
+    ghc-options: -threaded
     main: Spec.hs
     source-dirs: [test, app-model]
     dependencies:
