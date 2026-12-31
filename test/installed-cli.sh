@@ -32,9 +32,12 @@ status=0
 test "$status" -eq 1
 test ! -s actual.txt
 printf '%s\n' 'Refusal: I cannot help with that.' 'Response refused.' | diff -u - reason
-if "$demo" replay < "$fixtures/incomplete.json" > partial 2> reason; then exit 1; fi
-grep -Fx 'Partial answer' partial
-grep -F 'max_output_tokens' reason
+printf '%s\n' "Reject an incomplete response"
+status=0
+"$demo" replay < "$fixtures/incomplete.json" > partial 2> reason || status=$?
+test "$status" -eq 1
+printf 'Partial answer\n' | diff -u - partial
+printf '%s\n' 'Response status: Incomplete (Just "max_output_tokens")' | diff -u - reason
 status=0
 "$demo" replay-stream < "$fixtures/interrupted.sse" > partial 2> reason || status=$?
 test "$status" -eq 1
