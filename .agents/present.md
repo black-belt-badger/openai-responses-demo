@@ -26,3 +26,8 @@ compiler warnings. The default Cabal build uses `-Wall`. The installed
 walkthroughs load their data from the package installation. See the
 [source release guide](../docs/developer/demo-source-release.md) for the offline
 archive qualification.
+
+Pending delivery for #48, `http-demo compaction` replays the ordered
+standalone compaction window and one new user message on loopback.
+The peer checks the full request, including the retained ID and opaque
+content. Unsupported windows fail before any continuation.
