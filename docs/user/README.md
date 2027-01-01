@@ -12,3 +12,9 @@ Press `b` to return to the browser list or `q` or Esc to quit.
 The CLI flushes stdout before reporting success. If a write or the final flush fails,
 the CLI reports the I/O error on stderr and exits unsuccessfully. This includes
 a pipe whose reader has already closed.
+
+Run `openai-responses-demo http-demo compaction` to try standalone
+compaction offline. The local peer returns a retained user message and an
+opaque compaction item. The demo sends both items in order with one new
+user message in a fresh request and prints `cmp_demo item_compacted`
+after the peer accepts it.

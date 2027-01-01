@@ -48,7 +48,7 @@ These commands exercise the stable client against a local HTTP peer and require 
 | Command | What to expect |
 | --- | --- |
 | `stack run -- http-demo paginated-inputs` | Prints `msg_1`, `msg/2` and `msg_3` in order. The client follows the first page’s cursor and stops at the nonempty final page. |
-| `stack run -- http-demo compaction` | Compacts history for `resp_history` and prints the returned resource and compaction item IDs, `cmp_demo item_compacted`. |
+| `stack run -- http-demo compaction` | Compacts history for `resp_history`, then sends the retained user message, opaque compaction item and one new user message in order to the local peer. Prints `cmp_demo item_compacted` after the continuation succeeds. |
 | `stack run -- http-demo lifecycle` | Creates a background response, retrieves it, cancels it, retrieves it again, and deletes it. A final retrieval verifies the expected 404 and prints its request ID, `req_demo`. |
 
 ## Responses WebSocket examples

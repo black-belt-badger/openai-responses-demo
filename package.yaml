@@ -35,7 +35,10 @@ when:
   - condition: flag(strict)
     ghc-options: -Werror
 library:
-  source-dirs: src
+  source-dirs: [src, http-demo]
+  other-modules:
+    - OpenAI.Responses.HttpDemo.Internal
+    - Paths_openai_responses_demo
   dependencies:
     - openai-responses-api == 0.2.*
     - openai-responses-client == 0.2.*
@@ -71,7 +74,7 @@ tests:
     # Warp's timer manager requires the threaded runtime for loopback tests.
     ghc-options: -threaded
     main: Spec.hs
-    source-dirs: [test, app-model]
+    source-dirs: [test, app-model, http-demo]
     dependencies:
       - openai-responses-demo
       - hspec == 2.11.*
