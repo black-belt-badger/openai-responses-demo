@@ -15,10 +15,10 @@ import qualified Network.HTTP.Client.Internal as HTTP
 import Network.HTTP.Types
 import qualified Network.Wai as Wai
 import Network.Wai.Handler.Warp (testWithApplication)
-import OpenAI.Responses.API
-import OpenAI.Responses.Client
+import OpenAI.Responses.API (Outcome(Completed), Output(Answer), Response(Response))
+import OpenAI.Responses.Client (executeResponseRequest, newClientWithManager)
 import qualified OpenAI.Responses as R
-import OpenAI.Responses.Workflow
+import OpenAI.Responses.Workflow (offlineToolDemo, smoke)
 import Test.Hspec
 
 data SmokePeer
