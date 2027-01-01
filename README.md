@@ -61,3 +61,20 @@ Both commands start a synthetic peer on an ephemeral loopback port and use the R
 ## Opt-in hosted smoke tests
 
 Set `OPENAI_API_KEY` in the environment. With a model supporting text, streaming and function calling, run `OPENAI_RUN_LIVE=1 stack run -- live-tests MODEL`. This makes up to four billable POST requests, with a 256-output-token cap per request. The first tool response is stored for the follow-up by ID. The suite checks nonempty text, agreement between streaming deltas and final text, and the final tool answer. After trimming surrounding whitespace, the check accepts `42` or `The result of doubling 21 is 42.`. Normal CI uses a loopback server and a dummy credential.
+
+The offline rehearsal in `test/WorkflowSpec.hs` runs the same smoke workflow
+against loopback and checks the four POSTs, their storage flags and token caps,
+the tool call and result IDs, and the agreement between SSE deltas and the
+terminal response. It observes the stored ID only after the client reads the
+creation response, then tries one typed deletion of that ID. A successful
+deletion requires the matching ID, `response.deleted` and `deleted: true`.
+A lost creation reply leaves the ID unknown. A failed cleanup stays visible
+alongside the original workflow outcome. [Response deletion](https://developers.openai.com/api/reference/resources/responses/methods/delete)
+
+Before Demo #40, qualify a separate operator runner that captures the ID from
+the delivered third response before tool argument validation. Retain the ID
+and whether cleanup was attempted. The current `live-tests` command returns
+the smoke outcome alone. If the third POST might have succeeded and its
+response was lost, leave cleanup unresolved and avoid repeating the POST.
+Check the chosen project's retention settings before the hosted rehearsal.
+[OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
