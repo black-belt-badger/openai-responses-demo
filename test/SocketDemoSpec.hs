@@ -1,9 +1,9 @@
 {-# LANGUAGE OverloadedStrings #-}
 module SocketDemoSpec (spec) where
 
-import Control.Concurrent (threadDelay)
+import Control.Concurrent (forkFinally, killThread, threadDelay)
 import Control.Concurrent.MVar (newEmptyMVar, putMVar, readMVar, tryReadMVar, tryTakeMVar)
-import Control.Exception (bracket, finally, throwIO, try)
+import Control.Exception (AsyncException(ThreadKilled), bracket, finally, fromException, throwIO, try)
 import Control.Monad (unless, void)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LBS
@@ -97,10 +97,39 @@ spec = describe "loopback WebSocket supervision" $ do
     readMVar listenerRef >>= expectClosed
     readMVar accepted >>= expectClosed
 
+  it "cancels a stalled conversation and releases the peer and listener" $ do
+    listenerRef <- newEmptyMVar
+    ready <- newEmptyMVar
+    stalled <- newEmptyMVar
+    tornDown <- newEmptyMVar
+    finished <- newEmptyMVar
+    let acquire listener use = do
+          putMVar listenerRef listener
+          bracket (fst <$> TCP.accept listener) TCP.close use
+        peer socket = do
+          ws <- WS.makePendingConnection socket WS.defaultConnectionOptions >>= WS.acceptRequest
+          void (WS.receiveData ws :: IO LBS.ByteString)
+          (putMVar ready socket >> readMVar stalled) `finally` putMVar tornDown ()
+        run = runSocketDemoWithPeer acquire peer
+        check worker = do
+          socket <- readMVar ready
+          killThread worker
+          outcome <- readMVar finished
+          case outcome of
+            Left err -> fromException err `shouldBe` Just ThreadKilled
+            Right result -> expectationFailure ("Expected cancellation, got " ++ show result)
+          tryReadMVar tornDown `shouldReturn` Just ()
+          readMVar listenerRef >>= expectClosed
+          expectClosed socket
+    timeout 10000000 (bracket (forkFinally run (putMVar finished)) killThread check)
+      `shouldReturn` Just ()
+
+  -- The demo already bounds the entire exchange at ten seconds. A shorter
+  -- outer timer also counts cold code loading and can cancel a healthy peer.
   it "allows the normal peer to finish after sending the continuation" $
-    timeout 2000000 (runSocketDemo Continuation) `shouldReturn` Just (Right ())
+    runSocketDemo Continuation `shouldReturn` Right ()
   it "retains SocketInterrupted after the normal peer drops the connection" $
-    timeout 2000000 (runSocketDemo AbruptClose) `shouldReturn` Just (Left "SocketInterrupted")
+    runSocketDemo AbruptClose `shouldReturn` Left "SocketInterrupted"
 
 expectClosed :: TCP.Socket -> Expectation
 expectClosed socket = TCP.withFdSocket socket pure `shouldReturn` (-1)
