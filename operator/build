@@ -1,0 +1,11 @@
+#!/bin/bash
+set -eu
+project=$1
+output=$2
+export TMPDIR="$output" GHC_ENVIRONMENT=-
+db="$project/store/ghc-9.10.3-1be3/package.db"
+public="$project/dist-newstyle/packagedb/ghc-9.10.3"
+deps=$(ghc-pkg --package-db="$db" --package-db="$public" field --ipid openai-responses-demo-0.2.0.0-inplace depends --simple-output)
+flags=()
+for unit in $deps; do flags+=(-package-id "$unit"); done
+exec ghc -hide-all-packages -O0 -threaded -outputdir "$output" -package-db "$db" -package-db "$public" -package-id openai-responses-demo-0.2.0.0-inplace "${flags[@]}" "$(dirname "$0")/WorkflowMain.hs" -o "$output/workflow"
